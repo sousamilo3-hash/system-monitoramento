@@ -1,8 +1,8 @@
 const SUPABASE_URL =
-    "https://vouoyrabhxvixyucsjeg.supabase.co";
+    "https://oipkimbvajmibgkwavrq.supabase.co";
 
 const SUPABASE_KEY =
-    "sb_publishable_03x9sSJbvo9c91NwGRIm4Q_e_jLgU52";
+    "sb_publishable_MPdfj7mOPn5oo-SQA8TMtQ_ZC5vHxxH";
 
 const db = window.supabase.createClient(
     SUPABASE_URL,
@@ -16,4 +16,4 @@ const db = window.supabase.createClient(
     }
 );
 
-console.log("SYSTEM MONITORAMENTO conectado ao Supabase");
+console.log("SYSTEM MONITORAMENTO - Supabase iniciado");
