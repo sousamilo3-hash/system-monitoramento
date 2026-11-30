@@ -1,8 +1,17 @@
+
 const $ = (id) => document.getElementById(id);
 
 let equipamentos = [];
 let paginaAtual = "inicio";
 let conteudoInicial = "";
+
+let canalRealtime = null;
+let intervaloMonitoramento = null;
+let temporizadorAtualizacao = null;
+let atualizando = false;
+let atualizacaoPendente = false;
+let mapaPendente = false;
+let painelAtivo = false;
 
 document.addEventListener("DOMContentLoaded", iniciar);
 
@@ -25,6 +34,23 @@ async function iniciar() {
 
     atualizarIcones();
 
+    window.addEventListener("online", () => {
+        if (painelAtivo) {
+            iniciarRealtime();
+            agendarAtualizacao(true);
+        }
+    });
+
+    window.addEventListener("offline", () => {
+        definirConexao("Sem internet", false);
+    });
+
+    document.addEventListener("visibilitychange", () => {
+        if (!document.hidden && painelAtivo) {
+            agendarAtualizacao(true);
+        }
+    });
+
     const { data } = await db.auth.getSession();
 
     if (data.session) {
@@ -36,6 +62,15 @@ function atualizarIcones() {
     if (window.lucide) {
         lucide.createIcons();
     }
+}
+
+function definirConexao(texto, conectado) {
+    if ($("connection-status")) {
+        $("connection-status").textContent = texto;
+    }
+
+    document.querySelector(".system-status")
+        ?.classList.toggle("connected", conectado);
 }
 
 async function entrar(evento) {
@@ -78,24 +113,187 @@ async function abrirPainel(usuario) {
         return;
     }
 
+    painelAtivo = true;
+
     $("login-screen").hidden = true;
     $("dashboard").hidden = false;
-
     $("admin-name").textContent = usuario.email;
 
+    $("password").value = "";
+
     await navegar("inicio");
+
+    iniciarRealtime();
+    iniciarMonitoramento();
 }
 
 async function sair() {
+    painelAtivo = false;
+
+    clearInterval(intervaloMonitoramento);
+    clearTimeout(temporizadorAtualizacao);
+
+    if (canalRealtime) {
+        await db.removeChannel(canalRealtime);
+        canalRealtime = null;
+    }
+
     const { error } = await db.auth.signOut();
 
     if (error) {
         alert(error.message);
+        window.location.reload();
         return;
     }
 
     window.location.reload();
 }
+
+// MONITORAMENTO EM TEMPO REAL
+
+function iniciarRealtime() {
+    if (!painelAtivo || canalRealtime) return;
+
+    canalRealtime = db.channel("system-monitoramento");
+
+    const tabelas = [
+        "equipamentos",
+        "localizacoes",
+        "conexoes",
+        "alertas"
+    ];
+
+    tabelas.forEach(tabela => {
+        canalRealtime.on(
+            "postgres_changes",
+            {
+                event: "*",
+                schema: "public",
+                table: tabela
+            },
+            payload => {
+                console.log("Realtime:", tabela, payload.eventType);
+
+                agendarAtualizacao(
+                    tabela === "localizacoes" ||
+                    tabela === "equipamentos"
+                );
+            }
+        );
+    });
+
+    canalRealtime.subscribe(status => {
+        console.log("Status Realtime:", status);
+
+        if (!painelAtivo) return;
+
+        if (status === "SUBSCRIBED") {
+            definirConexao("Tempo real ativo", true);
+            agendarAtualizacao(true);
+        }
+
+        if (
+            status === "CHANNEL_ERROR" ||
+            status === "TIMED_OUT" ||
+            status === "CLOSED"
+        ) {
+            definirConexao("Reconectando...", false);
+        }
+    });
+}
+
+function iniciarMonitoramento() {
+    clearInterval(intervaloMonitoramento);
+
+    intervaloMonitoramento = setInterval(() => {
+        if (painelAtivo && navigator.onLine) {
+            agendarAtualizacao(true);
+        }
+    }, 30000);
+}
+
+function agendarAtualizacao(atualizarMapa = false) {
+    if (!painelAtivo) return;
+
+    mapaPendente = mapaPendente || atualizarMapa;
+
+    clearTimeout(temporizadorAtualizacao);
+
+    temporizadorAtualizacao = setTimeout(() => {
+        atualizarPainel();
+    }, 500);
+}
+
+async function atualizarPainel() {
+    if (!painelAtivo) return;
+
+    if (atualizando) {
+        atualizacaoPendente = true;
+        return;
+    }
+
+    atualizando = true;
+
+    const atualizarMapa = mapaPendente;
+    mapaPendente = false;
+
+    try {
+        const sucesso = await carregarEquipamentos();
+
+        if (!sucesso || !painelAtivo) return;
+
+        if (paginaAtual === "inicio") {
+            await atualizarEstatisticas();
+            renderizarEquipamentos();
+        }
+
+        if (
+            ["equipamentos", "tablets", "netbooks"]
+                .includes(paginaAtual)
+        ) {
+            const tipo = paginaAtual === "tablets"
+                ? "tablet"
+                : paginaAtual === "netbooks"
+                    ? "netbook"
+                    : null;
+
+            renderizarEquipamentos(tipo);
+        }
+
+        if (
+            atualizarMapa &&
+            ["inicio", "rastreamento"].includes(paginaAtual)
+        ) {
+            await recarregarMapa();
+        }
+
+        atualizarIcones();
+
+    } catch (erro) {
+        console.error("Erro no monitoramento:", erro);
+    } finally {
+        atualizando = false;
+
+        if (atualizacaoPendente) {
+            atualizacaoPendente = false;
+            agendarAtualizacao();
+        }
+    }
+}
+
+async function recarregarMapa() {
+    if (!$("map")) return;
+
+    if (typeof destruirMapa === "function") {
+        destruirMapa();
+    }
+
+    if (typeof iniciarMapa === "function") {
+        await iniciarMapa();
+    }
+}
+
+// EQUIPAMENTOS
 
 async function carregarEquipamentos() {
     const { data, error } = await db
@@ -104,17 +302,22 @@ async function carregarEquipamentos() {
         .order("criado_em", { ascending: false });
 
     if (error) {
-        $("connection-status").textContent = "Erro";
-        alert("Erro ao carregar: " + error.message);
+        definirConexao("Erro de conexão", false);
+        console.error(error.message);
         return false;
     }
 
     equipamentos = data || [];
 
-    $("connection-status").textContent = "Conectado";
+    const realtimeAtivo =
+        canalRealtime?.state === "joined";
 
-    document.querySelector(".system-status")
-        ?.classList.add("connected");
+    definirConexao(
+        realtimeAtivo
+            ? "Tempo real ativo"
+            : "Conectado",
+        true
+    );
 
     return true;
 }
@@ -125,6 +328,32 @@ function definirTotal(id, valor) {
     }
 }
 
+// Considera offline após 90 segundos sem comunicação.
+
+function statusEquipamento(equipamento) {
+    if (equipamento.status !== "online") {
+        return "offline";
+    }
+
+    if (!equipamento.ultima_conexao) {
+        return "offline";
+    }
+
+    const ultima = new Date(
+        equipamento.ultima_conexao
+    ).getTime();
+
+    if (!Number.isFinite(ultima)) {
+        return "offline";
+    }
+
+    const diferenca = Date.now() - ultima;
+
+    return diferenca > 90000
+        ? "offline"
+        : "online";
+}
+
 async function atualizarEstatisticas() {
     definirTotal(
         "total-equipamentos",
@@ -133,27 +362,38 @@ async function atualizarEstatisticas() {
 
     definirTotal(
         "total-online",
-        equipamentos.filter(e => e.status === "online").length
+        equipamentos.filter(
+            e => statusEquipamento(e) === "online"
+        ).length
     );
 
     definirTotal(
         "total-offline",
-        equipamentos.filter(e => e.status === "offline").length
+        equipamentos.filter(
+            e => statusEquipamento(e) === "offline"
+        ).length
     );
 
     definirTotal(
         "total-netbooks",
-        equipamentos.filter(e => e.tipo === "netbook").length
+        equipamentos.filter(
+            e => e.tipo === "netbook"
+        ).length
     );
 
     definirTotal(
         "total-tablets",
-        equipamentos.filter(e => e.tipo === "tablet").length
+        equipamentos.filter(
+            e => e.tipo === "tablet"
+        ).length
     );
 
     const { count, error } = await db
         .from("alertas")
-        .select("*", { count: "exact", head: true })
+        .select("*", {
+            count: "exact",
+            head: true
+        })
         .eq("resolvido", false);
 
     definirTotal(
@@ -178,7 +418,8 @@ function renderizarEquipamentos(tipo = null) {
         const celula = linha.insertCell();
 
         celula.colSpan = 6;
-        celula.textContent = "Nenhum equipamento cadastrado.";
+        celula.textContent =
+            "Nenhum equipamento cadastrado.";
 
         return;
     }
@@ -198,13 +439,14 @@ function renderizarEquipamentos(tipo = null) {
         const status = linha.insertCell();
         const indicador = document.createElement("span");
 
+        const estado = statusEquipamento(equipamento);
+
         indicador.className =
-            equipamento.status === "online"
+            estado === "online"
                 ? "status-online"
                 : "status-offline";
 
-        indicador.textContent =
-            equipamento.status || "offline";
+        indicador.textContent = estado;
 
         status.appendChild(indicador);
 
@@ -217,10 +459,12 @@ function renderizarEquipamentos(tipo = null) {
             equipamento.ultima_conexao
                 ? new Date(
                     equipamento.ultima_conexao
-                  ).toLocaleString("pt-BR")
+                ).toLocaleString("pt-BR")
                 : "Sem conexão";
     });
 }
+
+// CADASTRO
 
 async function cadastrarEquipamento() {
     const nome = prompt("Nome do equipamento:");
@@ -246,7 +490,8 @@ async function cadastrarEquipamento() {
 
     const fabricante = prompt("Fabricante:") || "";
     const modelo = prompt("Modelo:") || "";
-    const numero_serie = prompt("Número de série:") || "";
+    const numero_serie =
+        prompt("Número de série:") || "";
 
     const { error } = await db
         .from("equipamentos")
@@ -267,8 +512,10 @@ async function cadastrarEquipamento() {
 
     alert("Equipamento cadastrado com sucesso!");
 
-    await navegar(paginaAtual);
+    agendarAtualizacao(true);
 }
+
+// NAVEGAÇÃO
 
 async function navegar(pagina) {
     paginaAtual = pagina;
@@ -306,22 +553,28 @@ async function navegar(pagina) {
     if (pagina === "inicio") {
         $("page-content").innerHTML = conteudoInicial;
 
-        if (await carregarEquipamentos()) {
-            await atualizarEstatisticas();
-            renderizarEquipamentos();
-        }
-
         $("add-device")?.addEventListener(
             "click",
             cadastrarEquipamento
         );
 
-        if (typeof iniciarMapa === "function") {
-            iniciarMapa();
+        if (await carregarEquipamentos()) {
+            if (paginaAtual !== pagina) return;
+
+            await atualizarEstatisticas();
+            renderizarEquipamentos();
+        }
+
+        if (
+            paginaAtual === pagina &&
+            typeof iniciarMapa === "function"
+        ) {
+            await iniciarMapa();
         }
 
     } else if (
-        ["equipamentos", "tablets", "netbooks"].includes(pagina)
+        ["equipamentos", "tablets", "netbooks"]
+            .includes(pagina)
     ) {
         $("page-content").innerHTML = `
             <section class="panel">
@@ -350,7 +603,14 @@ async function navegar(pagina) {
             </section>
         `;
 
+        $("add-device")?.addEventListener(
+            "click",
+            cadastrarEquipamento
+        );
+
         if (await carregarEquipamentos()) {
+            if (paginaAtual !== pagina) return;
+
             const tipo = pagina === "tablets"
                 ? "tablet"
                 : pagina === "netbooks"
@@ -359,11 +619,6 @@ async function navegar(pagina) {
 
             renderizarEquipamentos(tipo);
         }
-
-        $("add-device").addEventListener(
-            "click",
-            cadastrarEquipamento
-        );
 
     } else if (pagina === "rastreamento") {
         $("page-content").innerHTML = `
@@ -376,7 +631,7 @@ async function navegar(pagina) {
         `;
 
         if (typeof iniciarMapa === "function") {
-            iniciarMapa();
+            await iniciarMapa();
         }
 
     } else {
