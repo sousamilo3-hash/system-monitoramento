@@ -1,570 +1,616 @@
 
-// SYSTEM MONITORAMENTO V1.5
-// PREMIUM MAPA 3D
+/* SYSTEM MONITORAMENTO V1.6 LIVE */
 
 (() => {
     "use strict";
 
-    let mapa3D = null;
-    let marcadores = [];
+    let mapa = null;
+    let seguindo = null;
     let geracao = 0;
-    let primeiraCarga = true;
+    let consulta = null;
+    let centralizado = false;
+    let classico = false;
 
-    const iniciarMapaOriginal = iniciarMapa;
-    const destruirMapaOriginal = destruirMapa;
+    const pontos = new Map();
 
-    const estilo = document.createElement("style");
+    const iniciarOriginal = iniciarMapa;
+    const destruirOriginal = destruirMapa;
+    const recarregarOriginal = recarregarMapa;
 
-    estilo.textContent = `
-        .system-map3d {
-            position: relative;
-            width: 100%;
-            height: 480px;
-            border-radius: 14px;
-            overflow: hidden;
-            background: #0b1220;
+    const css = document.createElement("style");
+
+    css.textContent = `
+        .live-map {
+            position:relative;
+            height:540px;
+            width:100%;
+            overflow:hidden;
+            border-radius:16px;
+            background:#e2e8f0;
         }
 
-        .system-map3d-canvas {
-            width: 100%;
-            height: 100%;
+        #live-canvas {
+            width:100%;
+            height:100%;
         }
 
-        .system-map3d-tools {
-            position: absolute;
-            top: 12px;
-            left: 12px;
-            z-index: 5;
-            display: flex;
-            gap: 6px;
-            flex-wrap: wrap;
-            max-width: 80%;
+        .live-tools {
+            position:absolute;
+            top:12px;
+            left:12px;
+            z-index:5;
+            display:flex;
+            flex-wrap:wrap;
+            gap:6px;
+            max-width:78%;
         }
 
-        .system-map3d-tools button {
-            background: #172033;
-            color: white;
-            border: 1px solid #334155;
-            border-radius: 8px;
-            padding: 10px;
-            cursor: pointer;
+        .live-tools button {
+            background:#0f172a;
+            color:white;
+            border:1px solid #334155;
+            padding:10px;
+            border-radius:8px;
+            cursor:pointer;
         }
 
-        .system-map3d-tools button:hover {
-            background: #2563eb;
+        .live-dot {
+            width:18px;
+            height:18px;
+            border:3px solid white;
+            border-radius:50%;
+            background:var(--cor);
+            box-shadow:0 0 15px var(--cor);
+            cursor:pointer;
         }
 
-        .system-marker {
-            width: 16px;
-            height: 16px;
-            border: 2px solid white;
-            border-radius: 50%;
-            cursor: pointer;
-            box-shadow: 0 0 15px var(--marker-color);
-            background: var(--marker-color);
+        .live-dot.online {
+            animation:pulseLive 1.8s infinite;
         }
 
-        .system-marker.online {
-            animation: systemPulse 2s infinite;
+        @keyframes pulseLive {
+            0% {box-shadow:0 0 0 0 var(--cor);}
+            75% {box-shadow:0 0 0 14px transparent;}
+            100% {box-shadow:0 0 0 0 transparent;}
         }
 
-        @keyframes systemPulse {
-            0% {
-                box-shadow: 0 0 0 0 var(--marker-color);
+        .live-label {
+            position:absolute;
+            bottom:26px;
+            left:50%;
+            transform:translateX(-50%);
+            background:#0f172a;
+            color:white;
+            padding:6px 10px;
+            border-radius:6px;
+            white-space:nowrap;
+            font-size:11px;
+            pointer-events:none;
+        }
+
+        #live-status {
+            position:absolute;
+            bottom:35px;
+            left:12px;
+            z-index:5;
+            background:#0f172a;
+            color:white;
+            padding:12px;
+            border-radius:10px;
+            font-size:12px;
+            max-width:78%;
+        }
+
+        .live-popup {
+            background:#0f172a;
+            color:white;
+            padding:15px;
+            border-radius:10px;
+            min-width:180px;
+        }
+
+        .live-popup h3 {
+            color:#38bdf8;
+            margin-top:0;
+        }
+
+        .live-popup button {
+            background:#2563eb;
+            color:white;
+            padding:10px;
+            border:0;
+            border-radius:8px;
+            width:100%;
+            cursor:pointer;
+        }
+
+        .live-map .maplibregl-popup-content {
+            padding:0;
+            background:#0f172a;
+            border-radius:10px;
+        }
+
+        .live-map .maplibregl-popup-close-button {
+            color:white;
+        }
+
+        @media(prefers-reduced-motion:reduce) {
+            .live-dot.online {
+                animation:none;
             }
-            70% {
-                box-shadow: 0 0 0 12px transparent;
-            }
-            100% {
-                box-shadow: 0 0 0 0 transparent;
-            }
-        }
-
-        .system-popup {
-            background: #0f172a;
-            color: #f8fafc;
-            padding: 14px;
-            min-width: 180px;
-            border-radius: 10px;
-            font-size: 13px;
-        }
-
-        .system-popup h3 {
-            color: #38bdf8;
-            margin: 0 0 10px;
-        }
-
-        .system-popup p {
-            margin: 6px 0;
-        }
-
-        .system-map3d .maplibregl-popup-content {
-            background: #0f172a;
-            padding: 0;
-            border-radius: 10px;
-        }
-
-        .system-map3d .maplibregl-popup-close-button {
-            color: white;
-            font-size: 20px;
-        }
-
-        .system-map3d-status {
-            position: absolute;
-            bottom: 30px;
-            left: 12px;
-            z-index: 5;
-            padding: 10px;
-            background: #0f172a;
-            color: #e2e8f0;
-            border: 1px solid #334155;
-            border-radius: 8px;
-            font-size: 12px;
-            max-width: 80%;
         }
     `;
 
-    document.head.appendChild(estilo);
+    document.head.appendChild(css);
 
-    function corEquipamento(e) {
+    function mensagem(texto) {
+        const el = document.getElementById("live-status");
+        if (el) el.textContent = texto;
+    }
 
-        if (statusEquipamento(e) !== "online") {
+    function cor(e) {
+        if (statusEquipamento(e) !== "online")
             return "#ef4444";
-        }
 
-        if (e.tipo === "netbook") {
+        if (e.tipo === "netbook")
             return "#38bdf8";
-        }
 
-        if (e.categoria_tablet === "antigo") {
+        if (e.categoria_tablet === "antigo")
             return "#eab308";
-        }
 
         return "#22c55e";
     }
 
     function criarPopup(e, local) {
-
-        const popup = document.createElement("div");
-
-        popup.className = "system-popup";
+        const div = document.createElement("div");
+        div.className = "live-popup";
 
         const titulo = document.createElement("h3");
-
         titulo.textContent = e.nome;
-
-        popup.appendChild(titulo);
+        div.appendChild(titulo);
 
         const dados = [
             ["Patrimônio", e.patrimonio],
             ["Tipo", e.tipo],
             ["Status", statusEquipamento(e)],
             ["Bateria", e.bateria == null
-                ? "Não informada"
-                : e.bateria + "%"],
+                ? "--" : e.bateria + "%"],
             ["Precisão", local.precisao == null
-                ? "Não informada"
-                : Math.round(local.precisao) + " m"],
-            ["Localização registrada",
+                ? "--" : Math.round(local.precisao) + " m"],
+            ["Última posição",
                 new Date(local.registrado_em)
                     .toLocaleString("pt-BR")]
         ];
 
         dados.forEach(([nome, valor]) => {
-
             const p = document.createElement("p");
-
             p.textContent = nome + ": " + valor;
-
-            popup.appendChild(p);
+            div.appendChild(p);
         });
 
-        return popup;
+        const botao = document.createElement("button");
+        botao.textContent = "Acompanhar aparelho";
+
+        botao.onclick = () => {
+            const ponto = pontos.get(e.id);
+
+            if (!mapa || !ponto) return;
+
+            seguindo = e.id;
+
+            mapa.easeTo({
+                center:ponto.destino,
+                zoom:17,
+                pitch:55,
+                duration:800
+            });
+
+            ponto.popup.remove();
+        };
+
+        div.appendChild(botao);
+
+        return div;
     }
 
-    function limparMarcadores() {
+    function mover(ponto, destino) {
+        if (ponto.animacao)
+            cancelAnimationFrame(ponto.animacao);
 
-        marcadores.forEach(m => m.remove());
+        const inicio = ponto.marker.getLngLat();
+        const tempo = performance.now();
+        const atual = geracao;
 
-        marcadores = [];
-    }
+        ponto.destino = destino;
 
-    function destruir3D() {
+        function animar(agora) {
+            if (!mapa || atual !== geracao) return;
 
-        geracao++;
+            const p = Math.min(
+                (agora - tempo) / 1200, 1
+            );
 
-        limparMarcadores();
+            const s = p * p * (3 - 2 * p);
 
-        if (mapa3D) {
-            mapa3D.remove();
-            mapa3D = null;
+            ponto.marker.setLngLat([
+                inicio.lng + (destino[0] - inicio.lng) * s,
+                inicio.lat + (destino[1] - inicio.lat) * s
+            ]);
+
+            if (p < 1)
+                ponto.animacao = requestAnimationFrame(animar);
+            else
+                ponto.animacao = null;
         }
 
-        primeiraCarga = true;
+        ponto.animacao = requestAnimationFrame(animar);
     }
 
-    async function atualizarPontos() {
+    function atualizarPonto(e, local) {
+        const destino = [
+            Number(local.longitude),
+            Number(local.latitude)
+        ];
 
-        if (!mapa3D) return;
+        let ponto = pontos.get(e.id);
 
-        const atual = geracao;
-        const mapaAtual = mapa3D;
+        if (!ponto) {
+            const el = document.createElement("div");
+            el.className = "live-dot";
 
-        const lista = [...equipamentos];
+            const label = document.createElement("span");
+            label.className = "live-label";
+            el.appendChild(label);
 
-        const resultados = await Promise.allSettled(
-            lista.map(async e => {
+            const popup = new maplibregl.Popup({
+                offset:22
+            });
 
-                const { data, error } = await db
-                    .from("localizacoes")
-                    .select(
-                        "latitude,longitude,precisao,registrado_em"
-                    )
-                    .eq("equipamento_id", e.id)
-                    .order("registrado_em", {
-                        ascending: false
-                    })
-                    .limit(1)
-                    .maybeSingle();
-
-                if (error) throw error;
-
-                return {
-                    equipamento: e,
-                    local: data
-                };
+            const marker = new maplibregl.Marker({
+                element:el
             })
+            .setLngLat(destino)
+            .setPopup(popup)
+            .addTo(mapa);
+
+            ponto = {
+                marker,
+                popup,
+                el,
+                label,
+                destino,
+                animacao:null
+            };
+
+            pontos.set(e.id, ponto);
+        }
+
+        ponto.label.textContent = e.nome;
+
+        ponto.el.style.setProperty("--cor", cor(e));
+
+        ponto.el.classList.toggle(
+            "online",
+            statusEquipamento(e) === "online"
         );
 
-        if (
-            atual !== geracao ||
-            mapa3D !== mapaAtual
-        ) return;
+        ponto.popup.setDOMContent(criarPopup(e, local));
 
-        limparMarcadores();
+        if (
+            ponto.destino[0] !== destino[0] ||
+            ponto.destino[1] !== destino[1]
+        ) {
+            mover(ponto, destino);
+
+            if (seguindo === e.id) {
+                mapa.easeTo({
+                    center:destino,
+                    duration:1200
+                });
+            }
+        }
+    }
+
+    function remover(id) {
+        const p = pontos.get(id);
+
+        if (!p) return;
+
+        if (p.animacao)
+            cancelAnimationFrame(p.animacao);
+
+        p.popup.remove();
+        p.marker.remove();
+
+        pontos.delete(id);
+
+        if (seguindo === id)
+            seguindo = null;
+    }
+
+    function centralizar() {
+        if (!mapa || !pontos.size) return;
 
         const limites = new maplibregl.LngLatBounds();
 
-        let total = 0;
-        let online = 0;
-        let offline = 0;
-        let falhas = 0;
+        pontos.forEach(p => limites.extend(p.destino));
 
-        resultados.forEach(resultado => {
-
-            if (resultado.status !== "fulfilled") {
-                falhas++;
-                return;
-            }
-
-            const { equipamento: e, local } =
-                resultado.value;
-
-            if (!local) return;
-
-            if (
-                local.latitude == null ||
-                local.longitude == null
-            ) return;
-
-            const lat = Number(local.latitude);
-            const lng = Number(local.longitude);
-
-            if (
-                !Number.isFinite(lat) ||
-                !Number.isFinite(lng) ||
-                Math.abs(lat) > 90 ||
-                Math.abs(lng) > 180
-            ) return;
-
-            const ativo =
-                statusEquipamento(e) === "online";
-
-            const ponto = document.createElement("div");
-
-            ponto.className = "system-marker";
-
-            ponto.title = e.nome;
-
-            ponto.style.setProperty(
-                "--marker-color",
-                corEquipamento(e)
-            );
-
-            if (ativo) {
-                ponto.classList.add("online");
-                online++;
-            } else {
-                offline++;
-            }
-
-            const popup = new maplibregl.Popup({
-                offset: 18
-            }).setDOMContent(
-                criarPopup(e, local)
-            );
-
-            const marcador = new maplibregl.Marker({
-                element: ponto
-            })
-                .setLngLat([lng, lat])
-                .setPopup(popup)
-                .addTo(mapa3D);
-
-            marcadores.push(marcador);
-
-            limites.extend([lng, lat]);
-
-            total++;
+        mapa.fitBounds(limites, {
+            padding:65,
+            maxZoom:17,
+            duration:900
         });
+    }
 
-        const status = document.getElementById(
-            "system-map3d-status"
-        );
+    async function atualizar() {
+        if (!mapa || consulta) return;
 
-        if (status) {
+        const atual = geracao;
+        const token = {};
+        consulta = token;
 
-            status.textContent =
-                "No mapa: " + total +
-                " | Online: " + online +
-                " | Offline: " + offline +
-                (falhas ? " | Falhas: " + falhas : "");
-        }
+        try {
+            const lista = [...equipamentos];
 
-        if (total > 0 && primeiraCarga) {
+            const ids = new Set(lista.map(e => e.id));
 
-            primeiraCarga = false;
+            for (const id of pontos.keys()) {
+                if (!ids.has(id)) remover(id);
+            }
 
-            mapa3D.fitBounds(limites, {
-                padding: 65,
-                maxZoom: 17,
-                duration: 1000
+            const resultados = await Promise.allSettled(
+                lista.map(async e => {
+                    const {data,error} = await db
+                        .from("localizacoes")
+                        .select("latitude,longitude,precisao,registrado_em")
+                        .eq("equipamento_id",e.id)
+                        .order("registrado_em",{ascending:false})
+                        .limit(1)
+                        .maybeSingle();
+
+                    if (error) throw error;
+
+                    return {e,local:data};
+                })
+            );
+
+            if (!mapa || atual !== geracao) return;
+
+            let online = 0;
+            let offline = 0;
+            let falhas = 0;
+
+            resultados.forEach(r => {
+                if (r.status !== "fulfilled") {
+                    falhas++;
+                    return;
+                }
+
+                const {e,local} = r.value;
+
+                if (!local) {
+                    remover(e.id);
+                    return;
+                }
+
+                if (
+                    local.latitude == null ||
+                    local.longitude == null
+                ) return;
+
+                const lat = Number(local.latitude);
+                const lng = Number(local.longitude);
+
+                if (
+                    !Number.isFinite(lat) ||
+                    !Number.isFinite(lng) ||
+                    Math.abs(lat) > 90 ||
+                    Math.abs(lng) > 180
+                ) return;
+
+                atualizarPonto(e,local);
+
+                if (statusEquipamento(e) === "online")
+                    online++;
+                else
+                    offline++;
             });
+
+            mensagem(
+                "GPS AO VIVO | Online: " + online +
+                " | Offline: " + offline +
+                " | No mapa: " + pontos.size +
+                (falhas ? " | Falhas: " + falhas : "") +
+                (seguindo ? " | Acompanhando" : "")
+            );
+
+            if (!centralizado && pontos.size) {
+                centralizado = true;
+                centralizar();
+            }
+
+        } catch (erro) {
+            if (atual === geracao)
+                mensagem("Erro: " + erro.message);
+
+        } finally {
+            if (consulta === token)
+                consulta = null;
         }
     }
 
-    function adicionarEdificios() {
+    function edificios() {
+        const estilo = mapa.getStyle();
 
-        if (!mapa3D) return;
+        if (!estilo || !estilo.layers) return;
 
-        const estiloMapa = mapa3D.getStyle();
+        if (estilo.layers.some(
+            l => l.type === "fill-extrusion"
+        )) return;
 
-        const camada = estiloMapa.layers.find(
+        const camada = estilo.layers.find(
             l => l["source-layer"] === "building"
-                && l.type === "fill"
         );
 
         if (!camada) return;
 
-        if (mapa3D.getLayer("system-buildings")) return;
-
         try {
-
-            mapa3D.addLayer({
-                id: "system-buildings",
-                type: "fill-extrusion",
-                source: camada.source,
-                "source-layer": "building",
-                minzoom: 14,
-                paint: {
-                    "fill-extrusion-color": "#64748b",
-
-                    "fill-extrusion-height": [
+            mapa.addLayer({
+                id:"live-buildings",
+                type:"fill-extrusion",
+                source:camada.source,
+                "source-layer":"building",
+                minzoom:14,
+                paint:{
+                    "fill-extrusion-color":"#b8c4d4",
+                    "fill-extrusion-height":[
                         "coalesce",
-                        ["to-number", ["get", "render_height"]],
-                        ["to-number", ["get", "height"]],
+                        ["get","render_height"],
+                        ["get","height"],
                         0
                     ],
-
-                    "fill-extrusion-base": [
+                    "fill-extrusion-base":[
                         "coalesce",
-                        ["to-number", ["get", "render_min_height"]],
+                        ["get","render_min_height"],
                         0
                     ],
-
-                    "fill-extrusion-opacity": 0.85
+                    "fill-extrusion-opacity":0.85
                 }
             });
-
         } catch (erro) {
-
-            console.warn(
-                "Edificios 3D indisponiveis:",
-                erro.message
-            );
+            console.warn(erro);
         }
     }
 
-    iniciarMapa = async function() {
+    function destruirLive() {
+        geracao++;
+        consulta = null;
 
-        if (mapa3D) {
+        for (const id of pontos.keys())
+            remover(id);
 
-            await atualizarPontos();
-
-            return;
+        if (mapa) {
+            mapa.remove();
+            mapa = null;
         }
 
+        seguindo = null;
+        centralizado = false;
+    }
+
+    iniciarMapa = async function() {
         const container = document.getElementById("map");
 
-        if (!container || !window.maplibregl) {
+        if (!container) return;
 
-            return iniciarMapaOriginal();
-        }
+        if (classico || !window.maplibregl)
+            return iniciarOriginal();
+
+        if (mapa) return atualizar();
+
+        container.style.height = "540px";
 
         container.innerHTML = `
-            <div class="system-map3d">
+            <div class="live-map">
+                <div id="live-canvas"></div>
 
-                <div id="system-map3d-canvas"
-                     class="system-map3d-canvas">
+                <div class="live-tools">
+                    <button id="live-2d">2D</button>
+                    <button id="live-3d">3D</button>
+                    <button id="live-center">Centralizar</button>
+                    <button id="live-stop">Parar de seguir</button>
+                    <button id="live-classic">Clássico</button>
                 </div>
 
-                <div class="system-map3d-tools">
-
-                    <button id="system-map-2d">
-                        2D
-                    </button>
-
-                    <button id="system-map-3d">
-                        3D
-                    </button>
-
-                    <button id="system-map-center">
-                        Centralizar
-                    </button>
-
-                    <button id="system-map-classic">
-                        Clássico
-                    </button>
-
+                <div id="live-status">
+                    Carregando GPS...
                 </div>
-
-                <div id="system-map3d-status"
-                     class="system-map3d-status">
-
-                    Carregando equipamentos...
-
-                </div>
-
             </div>
         `;
 
-        container.style.height = "480px";
-
         try {
-
-            mapa3D = new maplibregl.Map({
-
-                container: "system-map3d-canvas",
-
-                style:
-                    "https://tiles.openfreemap.org/styles/dark",
-
-                center: [-46.6333, -23.5505],
-
-                zoom: 12,
-
-                pitch: 60,
-
-                bearing: -20,
-
-                maxPitch: 75
+            mapa = new maplibregl.Map({
+                container:"live-canvas",
+                style:"https://tiles.openfreemap.org/styles/liberty",
+                center:[-46.6333,-23.5505],
+                zoom:13,
+                pitch:55,
+                bearing:-15,
+                maxPitch:75
             });
-
         } catch (erro) {
-
-            destruir3D();
-
+            destruirLive();
             container.replaceChildren();
-
-            return iniciarMapaOriginal();
+            classico = true;
+            return iniciarOriginal();
         }
 
-        const atual = geracao;
-
-        mapa3D.addControl(
+        mapa.addControl(
             new maplibregl.NavigationControl(),
             "top-right"
         );
 
-        mapa3D.addControl(
+        mapa.addControl(
             new maplibregl.FullscreenControl(),
             "bottom-right"
         );
 
-        mapa3D.on("load", async () => {
+        const atual = geracao;
 
+        mapa.on("load",() => {
             if (atual !== geracao) return;
 
-            adicionarEdificios();
-
-            await atualizarPontos();
+            edificios();
+            atualizar();
         });
 
-        mapa3D.on("error", () => {
-
-            const status = document.getElementById(
-                "system-map3d-status"
-            );
-
-            if (status) {
-
-                status.textContent =
-                    "Falha no mapa. Tente o modo Clássico.";
-            }
+        mapa.on("error",() => {
+            if (atual === geracao)
+                mensagem("Falha no mapa. Tente o modo Clássico.");
         });
 
-        document.getElementById(
-            "system-map-2d"
-        ).onclick = () => {
+        document.getElementById("live-2d").onclick = () =>
+            mapa.easeTo({pitch:0,bearing:0});
 
-            mapa3D.easeTo({
-                pitch: 0,
-                bearing: 0,
-                duration: 800
-            });
+        document.getElementById("live-3d").onclick = () =>
+            mapa.easeTo({pitch:55,bearing:-15});
+
+        document.getElementById("live-center").onclick = () => {
+            seguindo = null;
+            centralizar();
         };
 
-        document.getElementById(
-            "system-map-3d"
-        ).onclick = () => {
-
-            mapa3D.easeTo({
-                pitch: 60,
-                bearing: -20,
-                duration: 800
-            });
+        document.getElementById("live-stop").onclick = () => {
+            seguindo = null;
         };
 
-        document.getElementById(
-            "system-map-center"
-        ).onclick = async () => {
-
-            primeiraCarga = true;
-
-            await atualizarPontos();
-        };
-
-        document.getElementById(
-            "system-map-classic"
-        ).onclick = () => {
-
-            destruir3D();
-
+        document.getElementById("live-classic").onclick = () => {
+            classico = true;
+            destruirLive();
             container.replaceChildren();
-
-            iniciarMapaOriginal();
+            iniciarOriginal();
         };
     };
 
     destruirMapa = function() {
-
-        destruir3D();
-
-        destruirMapaOriginal();
+        destruirLive();
+        destruirOriginal();
     };
 
-    console.log("SYSTEM MAPA PREMIUM 3D V1.5");
+    recarregarMapa = async function() {
+        if (mapa && !classico)
+            return atualizar();
+
+        return recarregarOriginal();
+    };
+
+    setInterval(() => {
+        if (painelAtivo && mapa && !document.hidden)
+            atualizar();
+    },5000);
+
+    console.log("SYSTEM LIVE V1.6 ATIVO");
 
 })();
 
-// FIM DO MODULO MAPA 3D
+// FIM DO CODIGO V1.6
