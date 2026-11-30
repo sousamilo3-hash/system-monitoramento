@@ -1,260 +1,66 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-<title>System Live Tracking</title>
-
+<title>System Live Tracking V1.7</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
 <script src="supabase.js"></script>
-
 <style>
-
-* {
-    box-sizing: border-box;
-}
-
-body {
-    margin: 0;
-    min-height: 100vh;
-    background: #080f1e;
-    color: #f8fafc;
-    font-family: Arial, sans-serif;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
-}
-
-.card {
-    width: 100%;
-    max-width: 450px;
-    padding: 25px;
-    border: 1px solid #263449;
-    border-radius: 22px;
-    background: #111b2d;
-    box-shadow: 0 15px 50px #0005;
-}
-
-h1 {
-    color: #38bdf8;
-    text-align: center;
-    font-size: 24px;
-}
-
-.subtitle {
-    text-align: center;
-    color: #94a3b8;
-    font-size: 13px;
-}
-
-input {
-    width: 100%;
-    padding: 15px;
-    margin-top: 12px;
-    border: 1px solid #334155;
-    background: #080f1e;
-    color: white;
-    border-radius: 10px;
-    font-size: 15px;
-}
-
-button {
-    width: 100%;
-    padding: 15px;
-    margin-top: 12px;
-    border: 0;
-    border-radius: 10px;
-    color: white;
-    font-weight: bold;
-    font-size: 15px;
-    cursor: pointer;
-}
-
-button:disabled {
-    opacity: .5;
-    cursor: default;
-}
-
-.start {
-    background: #16a34a;
-}
-
-.stop {
-    background: #dc2626;
-}
-
-.status {
-    text-align: center;
-    padding: 15px;
-    margin-top: 20px;
-    background: #080f1e;
-    border-radius: 10px;
-    color: #94a3b8;
-}
-
-.status.online {
-    color: #22c55e;
-    border: 1px solid #22c55e;
-}
-
-.status.error {
-    color: #f87171;
-}
-
-.info {
-    background: #080f1e;
-    border-radius: 12px;
-    padding: 15px;
-    margin-top: 15px;
-}
-
-.line {
-    display: flex;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 12px 0;
-    border-bottom: 1px solid #263449;
-    font-size: 13px;
-}
-
-.line:last-child {
-    border: none;
-}
-
-.value {
-    color: #38bdf8;
-    text-align: right;
-}
-
-.notice {
-    font-size: 12px;
-    line-height: 1.6;
-    color: #94a3b8;
-    margin-top: 20px;
-}
-
-footer {
-    margin-top: 20px;
-    text-align: center;
-    color: #64748b;
-    font-size: 12px;
-}
-
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#080f1e;color:#f8fafc;font-family:Arial,sans-serif;display:flex;align-items:center;justify-content:center;padding:20px}
+.card{width:100%;max-width:450px;padding:25px;border:1px solid #263449;border-radius:22px;background:#111b2d;box-shadow:0 15px 50px #0005}
+h1{color:#38bdf8;text-align:center;font-size:24px}.subtitle{text-align:center;color:#94a3b8;font-size:13px}
+input[type=email],input[type=password]{width:100%;padding:15px;margin-top:12px;border:1px solid #334155;background:#080f1e;color:white;border-radius:10px;font-size:15px}
+button{width:100%;padding:15px;margin-top:12px;border:0;border-radius:10px;color:white;font-weight:bold;font-size:15px;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}.start{background:#16a34a}.stop{background:#dc2626}
+.status{text-align:center;padding:15px;margin-top:20px;background:#080f1e;border-radius:10px;color:#94a3b8;overflow-wrap:anywhere}
+.status.online{color:#22c55e;border:1px solid #22c55e}.status.error{color:#f87171;border:1px solid #7f1d1d}
+.info{background:#080f1e;border-radius:12px;padding:15px;margin-top:15px}
+.line{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid #263449;font-size:13px}.line:last-child{border:none}
+.value{color:#38bdf8;text-align:right;overflow-wrap:anywhere}
+.option{display:flex;gap:12px;align-items:center;padding:14px;margin-top:14px;background:#080f1e;border:1px solid #263449;border-radius:12px;cursor:pointer}
+.option input{width:20px;height:20px;accent-color:#16a34a;flex:none}.option strong{font-size:14px}.option small{display:block;color:#94a3b8;margin-top:5px;line-height:1.4}
+.notice{font-size:12px;line-height:1.6;color:#94a3b8;margin-top:20px}footer{margin-top:20px;text-align:center;color:#64748b;font-size:12px}
 </style>
 </head>
-
 <body>
-
 <div class="card">
-
 <h1>SYSTEM LIVE TRACKING</h1>
-
-<p class="subtitle">
-    Monitoramento GPS em movimento
-</p>
-
-<input
-    id="email"
-    type="email"
-    placeholder="E-mail do equipamento"
-    autocomplete="username"
->
-
-<input
-    id="password"
-    type="password"
-    placeholder="Senha do equipamento"
-    autocomplete="current-password"
->
-
-<button id="start" class="start">
-    ATIVAR RASTREAMENTO
-</button>
-
-<button id="stop" class="stop" disabled>
-    PARAR RASTREAMENTO
-</button>
-
-<div id="status" class="status">
-    MONITORAMENTO DESATIVADO
-</div>
-
+<p class="subtitle">Monitoramento GPS em movimento</p>
+<input id="email" type="email" placeholder="E-mail do equipamento" autocomplete="username">
+<input id="password" type="password" placeholder="Senha do equipamento" autocomplete="current-password">
+<label class="option" for="autoReconnect">
+<input id="autoReconnect" type="checkbox" checked>
+<span><strong>Reconexão automática</strong><small>Retomar o GPS e os envios quando a conexão voltar ou a página for reaberta.</small></span>
+</label>
+<button id="start" class="start">ATIVAR RASTREAMENTO</button>
+<button id="stop" class="stop" disabled>PARAR RASTREAMENTO</button>
+<div id="status" class="status" role="status" aria-live="polite">MONITORAMENTO DESATIVADO</div>
 <div class="info">
-
-    <div class="line">
-        <span>Latitude</span>
-        <span id="latitude" class="value">--</span>
-    </div>
-
-    <div class="line">
-        <span>Longitude</span>
-        <span id="longitude" class="value">--</span>
-    </div>
-
-    <div class="line">
-        <span>Precisão GPS</span>
-        <span id="accuracy" class="value">--</span>
-    </div>
-
-    <div class="line">
-        <span>Velocidade</span>
-        <span id="speed" class="value">--</span>
-    </div>
-
-    <div class="line">
-        <span>Bateria</span>
-        <span id="battery" class="value">--</span>
-    </div>
-
-    <div class="line">
-        <span>Último envio</span>
-        <span id="last" class="value">--</span>
-    </div>
-
-    <div class="line">
-        <span>Envios realizados</span>
-        <span id="count" class="value">0</span>
-    </div>
-
+<div class="line"><span>Conta</span><span id="account" class="value">--</span></div>
+<div class="line"><span>Conexão</span><span id="network" class="value">--</span></div>
+<div class="line"><span>Latitude</span><span id="latitude" class="value">--</span></div>
+<div class="line"><span>Longitude</span><span id="longitude" class="value">--</span></div>
+<div class="line"><span>Precisão GPS</span><span id="accuracy" class="value">--</span></div>
+<div class="line"><span>Velocidade</span><span id="speed" class="value">--</span></div>
+<div class="line"><span>Bateria</span><span id="battery" class="value">--</span></div>
+<div class="line"><span>Último envio</span><span id="last" class="value">--</span></div>
+<div class="line"><span>Envios realizados</span><span id="count" class="value">0</span></div>
 </div>
-
-<p class="notice">
-
-    Ao ativar, você autoriza o envio da localização
-    deste equipamento ao sistema administrativo.
-    Utilize somente em equipamentos autorizados.
-    Mantenha esta página aberta durante o monitoramento.
-
-</p>
-
-<footer>
-    SYSTEM MONITORAMENTO V1.6
-</footer>
-
+<p class="notice">Ao ativar, você autoriza o envio da localização deste equipamento ao sistema administrativo. Use somente em equipamentos autorizados. Mantenha a página aberta para monitoramento contínuo. O Android pode suspender o GPS em segundo plano.</p>
+<footer>SYSTEM MONITORAMENTO V1.7</footer>
 </div>
-
 <script>
-
 "use strict";
-
-const dispositivoDB = window.supabase.createClient(
-    SUPABASE_URL,
-    SUPABASE_KEY,
-    {
-        auth: {
-            persistSession: false,
-            autoRefreshToken: true,
-            detectSessionInUrl: false
-        }
-    }
-);
-
 const $ = id => document.getElementById(id);
-
+const INTERVALO = 5000;
+const GPS_MAX_IDADE = 30000;
+const AUTO_KEY = "system_tracking_auto_reconnect_v17";
+const DESIRED_KEY = "system_tracking_desired_v17";
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+  auth: {persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}
+});
 let gpsWatch = null;
 let timer = null;
 let ativo = false;
@@ -263,342 +69,150 @@ let ultimoEnvio = 0;
 let ultimaPosicao = null;
 let quantidade = 0;
 let geracao = 0;
+let iniciando = false;
+let ultimaTentativaGPS = 0;
+let falhas = 0;
+let ultimoSucesso = 0;
+let permissaoNegada = false;
 
-const INTERVALO = 5000;
-
-function status(texto, classe = "") {
-
-    $("status").textContent = texto;
-
-    $("status").className =
-        "status " + classe;
+function status(texto,classe=""){$("status").textContent=texto;$("status").className="status "+classe;}
+function rede(){
+  const conexao=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
+  if(!navigator.onLine){$("network").textContent="Sem internet";return;}
+  $("network").textContent=conexao&&conexao.type==="wifi"?"Wi-Fi conectado":"Internet disponível";
 }
-
-async function bateriaAtual() {
-
-    try {
-
-        if (navigator.getBattery) {
-
-            const bateria =
-                await navigator.getBattery();
-
-            return Math.round(
-                bateria.level * 100
-            );
-        }
-
-    } catch (erro) {
-
-        console.warn(erro);
-    }
-
-    return null;
+function controles(){ $("start").disabled=ativo||iniciando;$("stop").disabled=!ativo&&!iniciando; }
+function desejoAtivo(){return localStorage.getItem(DESIRED_KEY)==="1";}
+function autoAtivo(){return $("autoReconnect").checked;}
+function salvarDesejo(valor){if(valor)localStorage.setItem(DESIRED_KEY,"1");else localStorage.removeItem(DESIRED_KEY);}
+async function bateriaAtual(){try{if(navigator.getBattery){const b=await navigator.getBattery();return Math.round(b.level*100);}}catch(e){console.warn("Bateria:",e);}return null;}
+function mostrarPosicao(p){const c=p.coords;$("latitude").textContent=c.latitude.toFixed(6);$("longitude").textContent=c.longitude.toFixed(6);$("accuracy").textContent=Math.round(c.accuracy)+" m";$("speed").textContent=c.speed==null?"Indisponível":(c.speed*3.6).toFixed(1)+" km/h";}
+function receberGPS(posicao){if(!ativo)return;ultimaPosicao=posicao;mostrarPosicao(posicao);if(navigator.onLine)enviarLocalizacao();}
+function erroGPS(erro){if(!ativo)return;ultimaPosicao=null;if(erro.code===1){permissaoNegada=true;status("PERMISSÃO DE LOCALIZAÇÃO NEGADA — AUTORIZE NO NAVEGADOR","error");if(gpsWatch!==null){navigator.geolocation.clearWatch(gpsWatch);gpsWatch=null;}return;}status("AGUARDANDO SINAL GPS: "+erro.message,"error");}
+function iniciarGPS(){
+  if(!ativo||gpsWatch!==null||permissaoNegada)return;
+  if(!navigator.geolocation){status("GPS NÃO SUPORTADO","error");return;}
+  ultimaTentativaGPS=Date.now();
+  try{gpsWatch=navigator.geolocation.watchPosition(receberGPS,erroGPS,{enableHighAccuracy:true,maximumAge:0,timeout:20000});}
+  catch(e){gpsWatch=null;status("ERRO AO INICIAR GPS: "+e.message,"error");}
 }
-
-async function enviarLocalizacao() {
-
-    if (
-        !ativo ||
-        enviando ||
-        !ultimaPosicao ||
-        !navigator.onLine
-    ) return;
-
-    if (
-        Date.now() - ultimoEnvio < INTERVALO
-    ) return;
-
-    if (
-        Date.now() - ultimaPosicao.timestamp > 30000
-    ) {
-
-        status("AGUARDANDO GPS ATUALIZADO");
-
-        return;
+async function enviarLocalizacao(){
+  if(!ativo||enviando)return;
+  if(!navigator.onLine){status("SEM INTERNET — AGUARDANDO CONEXÃO","error");return;}
+  if(!ultimaPosicao){if(!permissaoNegada)status("PROCURANDO SINAL GPS...");return;}
+  if(Date.now()-ultimaPosicao.timestamp>GPS_MAX_IDADE){status("AGUARDANDO GPS ATUALIZADO");return;}
+  if(Date.now()-ultimoEnvio<INTERVALO)return;
+  const atual=geracao;
+  enviando=true;
+  ultimoEnvio=Date.now();
+  try{
+    const c=ultimaPosicao.coords;
+    const bateria=await bateriaAtual();
+    if(!ativo||atual!==geracao)return;
+    $("battery").textContent=bateria==null?"Indisponível":bateria+"%";
+    const {data,error}=await db.rpc("enviar_monitoramento",{
+      p_latitude:c.latitude,p_longitude:c.longitude,p_precisao:c.accuracy,p_bateria:bateria
+    });
+    if(!ativo||atual!==geracao)return;
+    if(error)throw error;
+    if(data!==true)throw new Error("Envio não confirmado — verifique o vínculo do dispositivo");
+    quantidade++;falhas=0;ultimoSucesso=Date.now();
+    $("count").textContent=String(quantidade);
+    $("last").textContent=new Date().toLocaleTimeString("pt-BR");
+    status("ONLINE — GPS EM TEMPO REAL","online");
+  }catch(e){
+    if(ativo&&atual===geracao){
+      falhas++;
+      status(navigator.onLine?"FALHA NO ENVIO — NOVA TENTATIVA AUTOMÁTICA: "+e.message:"SEM INTERNET — AGUARDANDO CONEXÃO","error");
+      console.warn("Falha no monitoramento:",e);
     }
-
-    const atual = geracao;
-
-    enviando = true;
-
-    try {
-
-        const coords = ultimaPosicao.coords;
-
-        const bateria = await bateriaAtual();
-
-        if (!ativo || atual !== geracao) return;
-
-        $("battery").textContent =
-            bateria === null
-            ? "Indisponível"
-            : bateria + "%";
-
-        ultimoEnvio = Date.now();
-
-        const { data, error } =
-            await dispositivoDB.rpc(
-                "enviar_monitoramento",
-                {
-                    p_latitude: coords.latitude,
-                    p_longitude: coords.longitude,
-                    p_precisao: coords.accuracy,
-                    p_bateria: bateria
-                }
-            );
-
-        if (!ativo || atual !== geracao) return;
-
-        if (error) throw error;
-
-        if (data !== true) {
-
-            throw new Error(
-                "Envio não confirmado"
-            );
-        }
-
-        quantidade++;
-
-        $("count").textContent = quantidade;
-
-        $("last").textContent =
-            new Date().toLocaleTimeString("pt-BR");
-
-        status(
-            "ONLINE — GPS EM TEMPO REAL",
-            "online"
-        );
-
-    } catch (erro) {
-
-        if (ativo && atual === geracao) {
-
-            status(
-                "ERRO: " + erro.message,
-                "error"
-            );
-        }
-
-    } finally {
-
-        enviando = false;
-    }
+  }finally{enviando=false;}
 }
-
-function receberGPS(posicao) {
-
-    if (!ativo) return;
-
-    ultimaPosicao = posicao;
-
-    const c = posicao.coords;
-
-    $("latitude").textContent =
-        c.latitude.toFixed(6);
-
-    $("longitude").textContent =
-        c.longitude.toFixed(6);
-
-    $("accuracy").textContent =
-        Math.round(c.accuracy) + " m";
-
-    $("speed").textContent =
-        c.speed === null
-        ? "Indisponível"
-        : (c.speed * 3.6).toFixed(1) + " km/h";
-
-    enviarLocalizacao();
+function iniciarRotina(){
+  if(timer!==null)clearInterval(timer);
+  timer=setInterval(()=>{
+    if(!ativo)return;
+    rede();
+    if(gpsWatch===null&&!permissaoNegada&&Date.now()-ultimaTentativaGPS>=15000)iniciarGPS();
+    if(navigator.onLine)enviarLocalizacao();
+    else status("SEM INTERNET — AGUARDANDO CONEXÃO","error");
+  },INTERVALO);
 }
-
-function erroGPS(erro) {
-
-    if (!ativo) return;
-
-    ultimaPosicao = null;
-
-    if (erro.code === 1) {
-
-        parar();
-
-        status(
-            "PERMISSÃO DE GPS NEGADA",
-            "error"
-        );
-
-        return;
-    }
-
-    status(
-        "AGUARDANDO SINAL GPS: " +
-        erro.message,
-        "error"
-    );
+async function comecarComSessao(sessao){
+  if(ativo||iniciando)return;
+  if(!sessao||!sessao.user)throw new Error("Sessão não encontrada. Entre novamente.");
+  geracao++;ativo=true;permissaoNegada=false;ultimoEnvio=0;ultimaPosicao=null;falhas=0;
+  $("account").textContent=sessao.user.email||"Autenticado";
+  $("email").value=sessao.user.email||$("email").value;
+  $("password").value="";
+  controles();rede();
+  status(navigator.onLine?"PROCURANDO SINAL GPS...":"SEM INTERNET — AGUARDANDO CONEXÃO",navigator.onLine?"":"error");
+  iniciarGPS();iniciarRotina();
 }
-
-async function ativar() {
-
-    if (ativo || enviando) return;
-
-    const email = $("email").value.trim();
-
-    const password = $("password").value;
-
-    if (!email || !password) {
-
-        status(
-            "INFORME E-MAIL E SENHA",
-            "error"
-        );
-
-        return;
+async function ativar(){
+  if(ativo||iniciando)return;
+  const email=$("email").value.trim();
+  const password=$("password").value;
+  if(!navigator.geolocation){status("GPS NÃO SUPORTADO","error");return;}
+  iniciando=true;controles();status("CONECTANDO AO SISTEMA...");
+  try{
+    let sessao=null;
+    if(email&&password){
+      const {data,error}=await db.auth.signInWithPassword({email,password});
+      if(error)throw error;
+      sessao=data.session;
+    }else{
+      const {data,error}=await db.auth.getSession();
+      if(error)throw error;
+      sessao=data.session;
+      if(!sessao)throw new Error("Informe e-mail e senha para o primeiro acesso");
+      if(email&&sessao.user.email?.toLowerCase()!==email.toLowerCase())throw new Error("Esta sessão é de outra conta. Informe a senha para trocar de tablet.");
     }
-
-    if (!navigator.geolocation) {
-
-        status(
-            "GPS NÃO SUPORTADO",
-            "error"
-        );
-
-        return;
-    }
-
-    $("start").disabled = true;
-
-    status("CONECTANDO AO SISTEMA...");
-
-    try {
-
-        const { error } =
-            await dispositivoDB.auth.signInWithPassword({
-                email,
-                password
-            });
-
-        if (error) throw error;
-
-        geracao++;
-
-        ativo = true;
-        quantidade = 0;
-        ultimoEnvio = 0;
-        ultimaPosicao = null;
-
-        $("count").textContent = "0";
-        $("password").value = "";
-        $("stop").disabled = false;
-
-        status("PROCURANDO SINAL GPS...");
-
-        gpsWatch =
-            navigator.geolocation.watchPosition(
-                receberGPS,
-                erroGPS,
-                {
-                    enableHighAccuracy: true,
-                    maximumAge: 0,
-                    timeout: 20000
-                }
-            );
-
-        timer = setInterval(
-            enviarLocalizacao,
-            INTERVALO
-        );
-
-    } catch (erro) {
-
-        await parar();
-
-        status(
-            "ERRO: " + erro.message,
-            "error"
-        );
-    }
+    iniciando=false;
+    salvarDesejo(true);
+    await comecarComSessao(sessao);
+  }catch(e){
+    iniciando=false;salvarDesejo(false);controles();status("ERRO: "+e.message,"error");
+  }
 }
-
-async function parar() {
-
-    geracao++;
-
-    ativo = false;
-
-    ultimaPosicao = null;
-
-    $("start").disabled = true;
-    $("stop").disabled = true;
-
-    if (gpsWatch !== null) {
-
-        navigator.geolocation.clearWatch(
-            gpsWatch
-        );
-
-        gpsWatch = null;
-    }
-
-    if (timer !== null) {
-
-        clearInterval(timer);
-
-        timer = null;
-    }
-
-    status("MONITORAMENTO DESATIVADO");
-
-    try {
-
-        await dispositivoDB.auth.signOut({
-            scope: "local"
-        });
-
-    } finally {
-
-        $("start").disabled = false;
-    }
+async function parar(){
+  geracao++;ativo=false;iniciando=false;permissaoNegada=false;
+  salvarDesejo(false);ultimaPosicao=null;ultimoEnvio=0;
+  if(gpsWatch!==null){navigator.geolocation.clearWatch(gpsWatch);gpsWatch=null;}
+  if(timer!==null){clearInterval(timer);timer=null;}
+  controles();status("MONITORAMENTO DESATIVADO");
+  try{await db.auth.signOut({scope:"local"});$("account").textContent="--";}
+  catch(e){status("RASTREAMENTO PARADO — ERRO AO SAIR: "+e.message,"error");}
 }
-
-$("start").addEventListener(
-    "click",
-    ativar
-);
-
-$("stop").addEventListener(
-    "click",
-    parar
-);
-
-window.addEventListener("offline", () => {
-
-    if (ativo) {
-
-        status(
-            "SEM INTERNET — AGUARDANDO CONEXÃO",
-            "error"
-        );
-    }
+async function restaurar(){
+  rede();
+  if(!autoAtivo()||!desejoAtivo())return;
+  try{
+    const {data,error}=await db.auth.getSession();
+    if(error)throw error;
+    if(!data.session){salvarDesejo(false);status("SESSÃO EXPIRADA — ENTRE NOVAMENTE","error");return;}
+    await comecarComSessao(data.session);
+  }catch(e){status("NÃO FOI POSSÍVEL RETOMAR: "+e.message,"error");}
+}
+$("start").addEventListener("click",ativar);
+$("stop").addEventListener("click",parar);
+$("autoReconnect").checked=localStorage.getItem(AUTO_KEY)!=="0";
+$("autoReconnect").addEventListener("change",()=>{
+  localStorage.setItem(AUTO_KEY,autoAtivo()?"1":"0");
+  if(!autoAtivo())salvarDesejo(false);
+  else if(ativo)salvarDesejo(true);
 });
-
-window.addEventListener("online", () => {
-
-    if (ativo) {
-
-        status("RECONECTANDO...");
-
-        enviarLocalizacao();
-    }
+window.addEventListener("offline",()=>{rede();if(ativo)status("SEM INTERNET — AGUARDANDO CONEXÃO","error");});
+window.addEventListener("online",()=>{rede();if(ativo){status("INTERNET RESTABELECIDA — RECONECTANDO...");ultimoEnvio=0;if(gpsWatch===null)iniciarGPS();enviarLocalizacao();}else if(autoAtivo()&&desejoAtivo())restaurar();});
+document.addEventListener("visibilitychange",()=>{
+  if(document.visibilityState==="visible"){
+    rede();
+    if(ativo){if(gpsWatch===null)iniciarGPS();ultimoEnvio=0;enviarLocalizacao();}
+    else if(autoAtivo()&&desejoAtivo())restaurar();
+  }
 });
-
-window.addEventListener("pagehide", () => {
-
-    parar();
-});
-
+// Não encerrar a sessão no pagehide: isso permite recuperar o monitoramento ao reabrir a página.
+restaurar();
 </script>
-
 </body>
 </html>
-
-<!-- FIM SYSTEM LIVE TRACKING V1.6 -->
