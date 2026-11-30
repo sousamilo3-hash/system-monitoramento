@@ -3,7 +3,6 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-
     <meta name="viewport"
           content="width=device-width, initial-scale=1.0">
 
@@ -15,9 +14,7 @@
           href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-
     <script src="https://unpkg.com/lucide@latest"></script>
 </head>
 
@@ -37,9 +34,7 @@
 
             <form id="login-form">
 
-                <label for="email">
-                    E-mail administrativo
-                </label>
+                <label for="email">E-mail administrativo</label>
 
                 <input
                     type="email"
@@ -104,8 +99,6 @@
                     Netbooks
                 </button>
 
-                <!-- CATEGORIAS DE TABLETS -->
-
                 <button data-page="tablets">
                     <i data-lucide="tablet"></i>
                     Todos os tablets
@@ -113,23 +106,17 @@
 
                 <button data-page="tablets-novos"
                         style="padding-left:32px">
-
                     <i data-lucide="tablet"
                        style="color:#22c55e"></i>
-
                     Tablets novos
                 </button>
 
                 <button data-page="tablets-antigos"
                         style="padding-left:32px">
-
                     <i data-lucide="tablet"
                        style="color:#eab308"></i>
-
                     Tablets antigos
                 </button>
-
-                <!-- MONITORAMENTO -->
 
                 <button data-page="rastreamento">
                     <i data-lucide="map-pin"></i>
@@ -148,7 +135,7 @@
 
                 <button data-page="historico">
                     <i data-lucide="history"></i>
-                    Histórico
+                    Histórico de localização
                 </button>
 
                 <button data-page="relatorios">
@@ -178,29 +165,20 @@
 
                 <button id="menu-button"
                         aria-label="Abrir menu">
-
                     <i data-lucide="menu"></i>
-
                 </button>
 
                 <h2 id="page-title">Visão geral</h2>
 
                 <div class="system-status">
-
                     <span id="connection-status">
                         Aguardando conexão
                     </span>
-
                 </div>
 
                 <div class="user-profile">
-
                     <i data-lucide="circle-user"></i>
-
-                    <span id="admin-name">
-                        Administrador
-                    </span>
-
+                    <span id="admin-name">Administrador</span>
                 </div>
 
             </header>
@@ -210,13 +188,8 @@
             <section id="page-content">
 
                 <div class="welcome">
-
                     <h1>Central de Monitoramento</h1>
-
-                    <p>
-                        Gerenciamento de equipamentos escolares
-                    </p>
-
+                    <p>Gerenciamento de equipamentos escolares</p>
                 </div>
 
                 <!-- ESTATÍSTICAS -->
@@ -224,85 +197,53 @@
                 <div class="stats-grid">
 
                     <div class="stat-card">
-
                         <i data-lucide="monitor"></i>
-
                         <span>Total de equipamentos</span>
-
                         <h2 id="total-equipamentos">--</h2>
-
                     </div>
 
                     <div class="stat-card">
-
                         <i data-lucide="wifi"></i>
-
                         <span>Equipamentos online</span>
-
                         <h2 id="total-online">--</h2>
-
                     </div>
 
                     <div class="stat-card">
-
                         <i data-lucide="wifi-off"></i>
-
                         <span>Equipamentos offline</span>
-
                         <h2 id="total-offline">--</h2>
-
                     </div>
 
                     <div class="stat-card">
-
                         <i data-lucide="laptop"></i>
-
                         <span>Netbooks cadastrados</span>
-
                         <h2 id="total-netbooks">--</h2>
-
                     </div>
 
                     <div class="stat-card">
-
                         <i data-lucide="tablet"></i>
-
                         <span>Total de tablets</span>
-
                         <h2 id="total-tablets">--</h2>
-
                     </div>
 
                     <div class="stat-card">
-
                         <i data-lucide="tablet"
                            style="color:#22c55e"></i>
-
                         <span>Tablets novos</span>
-
                         <h2 id="total-tablets-novos">--</h2>
-
                     </div>
 
                     <div class="stat-card">
-
                         <i data-lucide="tablet"
                            style="color:#eab308"></i>
-
                         <span>Tablets antigos</span>
-
                         <h2 id="total-tablets-antigos">--</h2>
-
                     </div>
 
                     <div class="stat-card">
-
                         <i data-lucide="shield-alert"></i>
-
                         <span>Alertas ativos</span>
-
                         <h2 id="total-alertas">--</h2>
-
                     </div>
 
                 </div>
@@ -312,11 +253,8 @@
                 <div class="panel">
 
                     <div class="panel-header">
-
                         <h2>Mapa de rastreamento</h2>
-
                         <i data-lucide="map-pin"></i>
-
                     </div>
 
                     <div id="map"></div>
@@ -342,7 +280,6 @@
                         <table>
 
                             <thead>
-
                                 <tr>
                                     <th>Equipamento</th>
                                     <th>Patrimônio</th>
@@ -351,19 +288,14 @@
                                     <th>Bateria</th>
                                     <th>Última conexão</th>
                                 </tr>
-
                             </thead>
 
                             <tbody id="device-list">
-
                                 <tr>
-
                                     <td colspan="6">
                                         Aguardando conexão
                                     </td>
-
                                 </tr>
-
                             </tbody>
 
                         </table>
@@ -377,9 +309,7 @@
             <!-- RODAPÉ -->
 
             <footer class="main-footer">
-
-                System Monitoramento | Versão 1.3
-
+                System Monitoramento | Versão 1.4
             </footer>
 
         </main>
@@ -397,6 +327,8 @@
     <script src="equipamentos.js"></script>
 
     <script src="tablets.js"></script>
+
+    <script src="historico.js"></script>
 
     <script>
         if (window.lucide) {
