@@ -1,0 +1,210 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>System Monitoramento</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #0f172a;
+            color: white;
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .card {
+            background: #1e293b;
+            padding: 25px;
+            border-radius: 18px;
+            width: 100%;
+            max-width: 420px;
+            text-align: center;
+        }
+
+        h2 {
+            color: #38bdf8;
+        }
+
+        input, button {
+            width: 100%;
+            padding: 15px;
+            margin-top: 12px;
+            border-radius: 10px;
+            border: none;
+            font-size: 16px;
+        }
+
+        input {
+            background: #334155;
+            color: white;
+        }
+
+        button {
+            background: #0284c7;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .dados {
+            background: #0f172a;
+            padding: 15px;
+            border-radius: 12px;
+            margin-top: 20px;
+            text-align: left;
+        }
+
+        #status {
+            color: #fbbf24;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="card">
+
+    <h2>SYSTEM MONITORAMENTO</h2>
+
+    <p>Vinculação de equipamento</p>
+
+    <input id="patrimonio"
+           placeholder="Número do patrimônio">
+
+    <button onclick="ativar()">
+        Ativar monitoramento
+    </button>
+
+    <button onclick="parar()">
+        Desativar monitoramento
+    </button>
+
+    <div class="dados">
+        <p>Status: <span id="status">Inativo</span></p>
+        <p>Latitude: <span id="latitude">—</span></p>
+        <p>Longitude: <span id="longitude">—</span></p>
+        <p>Precisão: <span id="precisao">—</span></p>
+        <p>Bateria: <span id="bateria">—</span></p>
+        <p>Última leitura: <span id="horario">—</span></p>
+    </div>
+
+    <p>
+        A localização será coletada com sua autorização
+        enquanto esta página estiver ativa.
+    </p>
+
+</div>
+
+<script>
+
+let rastreador = null;
+let ativo = false;
+
+const $ = id => document.getElementById(id);
+
+function ativar() {
+
+    const patrimonio = $("patrimonio").value.trim();
+
+    if (!patrimonio) {
+        alert("Informe o patrimônio cadastrado.");
+        return;
+    }
+
+    if (!navigator.geolocation) {
+        alert("GPS não suportado pelo navegador.");
+        return;
+    }
+
+    if (ativo) return;
+
+    ativo = true;
+
+    $("status").textContent = "Solicitando GPS...";
+
+    rastreador = navigator.geolocation.watchPosition(
+
+        async posicao => {
+
+            if (!ativo) return;
+
+            $("latitude").textContent =
+                posicao.coords.latitude.toFixed(6);
+
+            $("longitude").textContent =
+                posicao.coords.longitude.toFixed(6);
+
+            $("precisao").textContent =
+                Math.round(posicao.coords.accuracy) + " m";
+
+            $("horario").textContent =
+                new Date().toLocaleString("pt-BR");
+
+            $("status").textContent = "GPS ativo";
+            $("status").style.color = "#22c55e";
+
+            if (navigator.getBattery) {
+                try {
+                    const bateria =
+                        await navigator.getBattery();
+
+                    $("bateria").textContent =
+                        Math.round(bateria.level * 100) + "%";
+                } catch {
+                    $("bateria").textContent =
+                        "Indisponível";
+                }
+            } else {
+                $("bateria").textContent =
+                    "Indisponível";
+            }
+        },
+
+        erro => {
+            $("status").textContent = erro.message;
+            $("status").style.color = "#ef4444";
+            parar(false);
+        },
+
+        {
+            enableHighAccuracy: true,
+            timeout: 20000,
+            maximumAge: 5000
+        }
+    );
+}
+
+function parar(mostrarStatus = true) {
+
+    ativo = false;
+
+    if (rastreador !== null) {
+        navigator.geolocation.clearWatch(rastreador);
+        rastreador = null;
+    }
+
+    if (mostrarStatus) {
+        $("status").textContent = "Desativado";
+        $("status").style.color = "#fbbf24";
+    }
+}
+
+window.addEventListener("pagehide", () => parar());
+
+</script>
+
+</body>
+</html>
