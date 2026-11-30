@@ -2,7 +2,9 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
+
     <meta charset="UTF-8">
+
     <meta name="viewport"
           content="width=device-width, initial-scale=1.0">
 
@@ -10,31 +12,51 @@
 
     <link rel="stylesheet" href="style.css">
 
+    <!-- MAPA CLASSICO -->
+
     <link rel="stylesheet"
           href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
+    <!-- MAPA PREMIUM 3D -->
+
+    <link rel="stylesheet"
+          href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+
+    <!-- BIBLIOTECAS -->
+
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+
     <script src="https://unpkg.com/lucide@latest"></script>
+
 </head>
 
 <body>
 
-    <!-- TELA DE LOGIN -->
+    <!-- LOGIN -->
 
     <section id="login-screen" class="login-screen">
 
         <div class="login-card">
 
             <div class="brand">
+
                 <i data-lucide="shield-check"></i>
+
                 <h1>SYSTEM MONITORAMENTO</h1>
+
                 <p>Central de Segurança e Rastreamento</p>
+
             </div>
 
             <form id="login-form">
 
-                <label for="email">E-mail administrativo</label>
+                <label for="email">
+                    E-mail administrativo
+                </label>
 
                 <input
                     type="email"
@@ -44,7 +66,9 @@
                     required
                 >
 
-                <label for="password">Senha</label>
+                <label for="password">
+                    Senha
+                </label>
 
                 <input
                     type="password"
@@ -55,7 +79,9 @@
                 >
 
                 <button type="submit" id="login-button">
+
                     Entrar no sistema
+
                 </button>
 
                 <p id="login-message" role="status"></p>
@@ -63,7 +89,9 @@
             </form>
 
             <footer>
+
                 System Monitoramento — Acesso restrito
+
             </footer>
 
         </div>
@@ -77,187 +105,328 @@
         <aside class="sidebar" id="sidebar">
 
             <div class="sidebar-brand">
+
                 <i data-lucide="shield-check"></i>
+
                 <h2>SYSTEM</h2>
+
                 <span>MONITORAMENTO</span>
+
             </div>
+
+            <!-- MENU -->
 
             <nav class="navigation">
 
                 <button data-page="inicio" class="active">
+
                     <i data-lucide="layout-dashboard"></i>
+
                     Visão geral
+
                 </button>
 
                 <button data-page="equipamentos">
+
                     <i data-lucide="monitor"></i>
+
                     Equipamentos
+
                 </button>
 
                 <button data-page="netbooks">
+
                     <i data-lucide="laptop"></i>
+
                     Netbooks
+
                 </button>
 
                 <button data-page="tablets">
+
                     <i data-lucide="tablet"></i>
+
                     Todos os tablets
+
                 </button>
 
                 <button data-page="tablets-novos"
                         style="padding-left:32px">
+
                     <i data-lucide="tablet"
                        style="color:#22c55e"></i>
+
                     Tablets novos
+
                 </button>
 
                 <button data-page="tablets-antigos"
                         style="padding-left:32px">
+
                     <i data-lucide="tablet"
                        style="color:#eab308"></i>
+
                     Tablets antigos
+
                 </button>
 
                 <button data-page="rastreamento">
+
                     <i data-lucide="map-pin"></i>
-                    Rastreamento
+
+                    Rastreamento 3D
+
                 </button>
 
                 <button data-page="rede">
+
                     <i data-lucide="wifi"></i>
+
                     Monitoramento de rede
+
                 </button>
 
                 <button data-page="alertas">
+
                     <i data-lucide="bell"></i>
+
                     Central de alertas
+
                 </button>
 
                 <button data-page="historico">
+
                     <i data-lucide="history"></i>
+
                     Histórico de localização
+
                 </button>
 
                 <button data-page="relatorios">
+
                     <i data-lucide="file-text"></i>
+
                     Relatórios
+
                 </button>
 
                 <button data-page="configuracoes">
+
                     <i data-lucide="settings"></i>
+
                     Configurações
+
                 </button>
 
             </nav>
 
             <button id="logout-button">
+
                 <i data-lucide="log-out"></i>
+
                 Sair do sistema
+
             </button>
 
         </aside>
 
-        <main class="main-content">
+        <!-- CONTEUDO -->
 
-            <!-- CABEÇALHO -->
+        <main class="main-content">
 
             <header class="topbar">
 
                 <button id="menu-button"
                         aria-label="Abrir menu">
+
                     <i data-lucide="menu"></i>
+
                 </button>
 
-                <h2 id="page-title">Visão geral</h2>
+                <h2 id="page-title">
+
+                    Visão geral
+
+                </h2>
 
                 <div class="system-status">
+
                     <span id="connection-status">
+
                         Aguardando conexão
+
                     </span>
+
                 </div>
 
                 <div class="user-profile">
+
                     <i data-lucide="circle-user"></i>
-                    <span id="admin-name">Administrador</span>
+
+                    <span id="admin-name">
+
+                        Administrador
+
+                    </span>
+
                 </div>
 
             </header>
 
-            <!-- CONTEÚDO PRINCIPAL -->
-
             <section id="page-content">
 
                 <div class="welcome">
+
                     <h1>Central de Monitoramento</h1>
-                    <p>Gerenciamento de equipamentos escolares</p>
+
+                    <p>
+                        Gerenciamento de equipamentos escolares
+                    </p>
+
                 </div>
 
-                <!-- ESTATÍSTICAS -->
+                <!-- ESTATISTICAS -->
 
                 <div class="stats-grid">
 
                     <div class="stat-card">
+
                         <i data-lucide="monitor"></i>
+
                         <span>Total de equipamentos</span>
+
                         <h2 id="total-equipamentos">--</h2>
+
                     </div>
 
                     <div class="stat-card">
-                        <i data-lucide="wifi"></i>
+
+                        <i data-lucide="wifi"
+                           style="color:#22c55e"></i>
+
                         <span>Equipamentos online</span>
+
                         <h2 id="total-online">--</h2>
+
                     </div>
 
                     <div class="stat-card">
-                        <i data-lucide="wifi-off"></i>
+
+                        <i data-lucide="wifi-off"
+                           style="color:#ef4444"></i>
+
                         <span>Equipamentos offline</span>
+
                         <h2 id="total-offline">--</h2>
+
                     </div>
 
                     <div class="stat-card">
+
                         <i data-lucide="laptop"></i>
+
                         <span>Netbooks cadastrados</span>
+
                         <h2 id="total-netbooks">--</h2>
+
                     </div>
 
                     <div class="stat-card">
+
                         <i data-lucide="tablet"></i>
+
                         <span>Total de tablets</span>
+
                         <h2 id="total-tablets">--</h2>
+
                     </div>
 
                     <div class="stat-card">
+
                         <i data-lucide="tablet"
                            style="color:#22c55e"></i>
+
                         <span>Tablets novos</span>
+
                         <h2 id="total-tablets-novos">--</h2>
+
                     </div>
 
                     <div class="stat-card">
+
                         <i data-lucide="tablet"
                            style="color:#eab308"></i>
+
                         <span>Tablets antigos</span>
+
                         <h2 id="total-tablets-antigos">--</h2>
+
                     </div>
 
                     <div class="stat-card">
+
                         <i data-lucide="shield-alert"></i>
+
                         <span>Alertas ativos</span>
+
                         <h2 id="total-alertas">--</h2>
+
                     </div>
 
                 </div>
 
-                <!-- MAPA DE RASTREAMENTO -->
+                <!-- MAPA PREMIUM 3D -->
 
                 <div class="panel">
 
                     <div class="panel-header">
-                        <h2>Mapa de rastreamento</h2>
-                        <i data-lucide="map-pin"></i>
+
+                        <h2>Mapa de rastreamento 3D</h2>
+
+                        <i data-lucide="globe"
+                           style="color:#38bdf8"></i>
+
                     </div>
 
-                    <div id="map"></div>
+                    <!-- LEGENDA -->
+
+                    <div style="
+                        display:flex;
+                        flex-wrap:wrap;
+                        gap:14px;
+                        padding:12px;
+                        font-size:12px;
+                    ">
+
+                        <span style="color:#22c55e">
+
+                            ● Tablets novos online
+
+                        </span>
+
+                        <span style="color:#eab308">
+
+                            ● Tablets antigos online
+
+                        </span>
+
+                        <span style="color:#38bdf8">
+
+                            ● Netbooks online
+
+                        </span>
+
+                        <span style="color:#ef4444">
+
+                            ● Offline
+
+                        </span>
+
+                    </div>
+
+                    <div id="map"
+                         style="height:480px">
+                    </div>
 
                 </div>
 
@@ -270,7 +439,9 @@
                         <h2>Equipamentos monitorados</h2>
 
                         <button id="add-device" type="button">
+
                             + Cadastrar equipamento
+
                         </button>
 
                     </div>
@@ -280,22 +451,37 @@
                         <table>
 
                             <thead>
+
                                 <tr>
+
                                     <th>Equipamento</th>
+
                                     <th>Patrimônio</th>
+
                                     <th>Tipo</th>
+
                                     <th>Status</th>
+
                                     <th>Bateria</th>
+
                                     <th>Última conexão</th>
+
                                 </tr>
+
                             </thead>
 
                             <tbody id="device-list">
+
                                 <tr>
+
                                     <td colspan="6">
+
                                         Aguardando conexão
+
                                     </td>
+
                                 </tr>
+
                             </tbody>
 
                         </table>
@@ -306,17 +492,20 @@
 
             </section>
 
-            <!-- RODAPÉ -->
+            <!-- RODAPE -->
 
             <footer class="main-footer">
-                System Monitoramento | Versão 1.4
+
+                SYSTEM MONITORAMENTO |
+                Versão 1.5 — Premium 3D
+
             </footer>
 
         </main>
 
     </div>
 
-    <!-- ARQUIVOS DO SISTEMA -->
+    <!-- MODULOS DO SISTEMA -->
 
     <script src="supabase.js"></script>
 
@@ -330,10 +519,16 @@
 
     <script src="historico.js"></script>
 
+    <script src="mapa3d.js"></script>
+
     <script>
+
         if (window.lucide) {
+
             lucide.createIcons();
+
         }
+
     </script>
 
 </body>
