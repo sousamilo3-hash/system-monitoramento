@@ -1,5 +1,6 @@
+// SYSTEM MONITORAMENTO V1.1
 
-const $ = (id) => document.getElementById(id);
+const $ = id => document.getElementById(id);
 
 let equipamentos = [];
 let paginaAtual = "inicio";
@@ -12,10 +13,14 @@ let atualizando = false;
 let atualizacaoPendente = false;
 let mapaPendente = false;
 let painelAtivo = false;
+let realtimeAtivo = false;
+
+// INICIALIZAÇÃO
 
 document.addEventListener("DOMContentLoaded", iniciar);
 
 async function iniciar() {
+
     conteudoInicial = $("page-content").innerHTML;
 
     $("login-form").addEventListener("submit", entrar);
@@ -65,6 +70,7 @@ function atualizarIcones() {
 }
 
 function definirConexao(texto, conectado) {
+
     if ($("connection-status")) {
         $("connection-status").textContent = texto;
     }
@@ -73,7 +79,10 @@ function definirConexao(texto, conectado) {
         ?.classList.toggle("connected", conectado);
 }
 
+// LOGIN ADMINISTRATIVO
+
 async function entrar(evento) {
+
     evento.preventDefault();
 
     const email = $("email").value.trim();
@@ -83,6 +92,7 @@ async function entrar(evento) {
     $("login-message").textContent = "Conectando...";
 
     try {
+
         const { data, error } =
             await db.auth.signInWithPassword({
                 email,
@@ -94,17 +104,22 @@ async function entrar(evento) {
         await abrirPainel(data.user);
 
     } catch (erro) {
+
         $("login-message").textContent =
             "Falha no acesso: " + erro.message;
+
     } finally {
+
         $("login-button").disabled = false;
     }
 }
 
 async function abrirPainel(usuario) {
+
     const { data, error } = await db.rpc("eh_admin");
 
     if (error || data !== true) {
+
         await db.auth.signOut();
 
         $("login-message").textContent =
@@ -117,8 +132,8 @@ async function abrirPainel(usuario) {
 
     $("login-screen").hidden = true;
     $("dashboard").hidden = false;
-    $("admin-name").textContent = usuario.email;
 
+    $("admin-name").textContent = usuario.email;
     $("password").value = "";
 
     await navegar("inicio");
@@ -128,13 +143,16 @@ async function abrirPainel(usuario) {
 }
 
 async function sair() {
+
     painelAtivo = false;
 
     clearInterval(intervaloMonitoramento);
     clearTimeout(temporizadorAtualizacao);
 
     if (canalRealtime) {
+
         await db.removeChannel(canalRealtime);
+
         canalRealtime = null;
     }
 
@@ -142,8 +160,6 @@ async function sair() {
 
     if (error) {
         alert(error.message);
-        window.location.reload();
-        return;
     }
 
     window.location.reload();
@@ -152,6 +168,7 @@ async function sair() {
 // MONITORAMENTO EM TEMPO REAL
 
 function iniciarRealtime() {
+
     if (!painelAtivo || canalRealtime) return;
 
     canalRealtime = db.channel("system-monitoramento");
@@ -164,6 +181,7 @@ function iniciarRealtime() {
     ];
 
     tabelas.forEach(tabela => {
+
         canalRealtime.on(
             "postgres_changes",
             {
@@ -172,7 +190,12 @@ function iniciarRealtime() {
                 table: tabela
             },
             payload => {
-                console.log("Realtime:", tabela, payload.eventType);
+
+                console.log(
+                    "Realtime:",
+                    tabela,
+                    payload.eventType
+                );
 
                 agendarAtualizacao(
                     tabela === "localizacoes" ||
@@ -183,36 +206,61 @@ function iniciarRealtime() {
     });
 
     canalRealtime.subscribe(status => {
-        console.log("Status Realtime:", status);
 
         if (!painelAtivo) return;
 
-        if (status === "SUBSCRIBED") {
-            definirConexao("Tempo real ativo", true);
-            agendarAtualizacao(true);
-        }
+        realtimeAtivo = status === "SUBSCRIBED";
 
-        if (
+        if (realtimeAtivo) {
+
+            definirConexao("Tempo real ativo", true);
+
+            agendarAtualizacao(true);
+
+        } else if (
             status === "CHANNEL_ERROR" ||
             status === "TIMED_OUT" ||
             status === "CLOSED"
         ) {
+
             definirConexao("Reconectando...", false);
+
+            const canalAntigo = canalRealtime;
+
+            canalRealtime = null;
+
+            if (canalAntigo) {
+                db.removeChannel(canalAntigo);
+            }
+
+            setTimeout(() => {
+
+                if (painelAtivo && navigator.onLine) {
+                    iniciarRealtime();
+                }
+
+            }, 5000);
         }
     });
 }
 
 function iniciarMonitoramento() {
+
     clearInterval(intervaloMonitoramento);
 
     intervaloMonitoramento = setInterval(() => {
+
         if (painelAtivo && navigator.onLine) {
+
+            iniciarRealtime();
             agendarAtualizacao(true);
         }
+
     }, 30000);
 }
 
 function agendarAtualizacao(atualizarMapa = false) {
+
     if (!painelAtivo) return;
 
     mapaPendente = mapaPendente || atualizarMapa;
@@ -220,68 +268,82 @@ function agendarAtualizacao(atualizarMapa = false) {
     clearTimeout(temporizadorAtualizacao);
 
     temporizadorAtualizacao = setTimeout(() => {
+
         atualizarPainel();
+
     }, 500);
 }
 
 async function atualizarPainel() {
+
     if (!painelAtivo) return;
 
     if (atualizando) {
+
         atualizacaoPendente = true;
+
         return;
     }
 
     atualizando = true;
 
     const atualizarMapa = mapaPendente;
+
     mapaPendente = false;
 
     try {
+
         const sucesso = await carregarEquipamentos();
 
         if (!sucesso || !painelAtivo) return;
 
         if (paginaAtual === "inicio") {
+
             await atualizarEstatisticas();
-            renderizarEquipamentos();
+
+            if (paginaAtual === "inicio") {
+                renderizarEquipamentos();
+            }
         }
 
         if (
             ["equipamentos", "tablets", "netbooks"]
                 .includes(paginaAtual)
         ) {
-            const tipo = paginaAtual === "tablets"
-                ? "tablet"
-                : paginaAtual === "netbooks"
-                    ? "netbook"
-                    : null;
 
-            renderizarEquipamentos(tipo);
+            renderizarEquipamentos(tipoPagina());
         }
 
         if (
             atualizarMapa &&
-            ["inicio", "rastreamento"].includes(paginaAtual)
+            ["inicio", "rastreamento"]
+                .includes(paginaAtual)
         ) {
+
             await recarregarMapa();
         }
 
         atualizarIcones();
 
     } catch (erro) {
+
         console.error("Erro no monitoramento:", erro);
+
     } finally {
+
         atualizando = false;
 
         if (atualizacaoPendente) {
+
             atualizacaoPendente = false;
+
             agendarAtualizacao();
         }
     }
 }
 
 async function recarregarMapa() {
+
     if (!$("map")) return;
 
     if (typeof destruirMapa === "function") {
@@ -293,24 +355,27 @@ async function recarregarMapa() {
     }
 }
 
-// EQUIPAMENTOS
+// BANCO DE DADOS
 
 async function carregarEquipamentos() {
+
     const { data, error } = await db
         .from("equipamentos")
         .select("*")
-        .order("criado_em", { ascending: false });
+        .order("criado_em", {
+            ascending: false
+        });
 
     if (error) {
+
         definirConexao("Erro de conexão", false);
+
         console.error(error.message);
+
         return false;
     }
 
     equipamentos = data || [];
-
-    const realtimeAtivo =
-        canalRealtime?.state === "joined";
 
     definirConexao(
         realtimeAtivo
@@ -323,14 +388,14 @@ async function carregarEquipamentos() {
 }
 
 function definirTotal(id, valor) {
+
     if ($(id)) {
         $(id).textContent = valor;
     }
 }
 
-// Considera offline após 90 segundos sem comunicação.
-
 function statusEquipamento(equipamento) {
+
     if (equipamento.status !== "online") {
         return "offline";
     }
@@ -347,14 +412,26 @@ function statusEquipamento(equipamento) {
         return "offline";
     }
 
-    const diferenca = Date.now() - ultima;
-
-    return diferenca > 90000
+    return Date.now() - ultima > 90000
         ? "offline"
         : "online";
 }
 
+function formatarData(data) {
+
+    if (!data) return "Sem registro";
+
+    const valor = new Date(data);
+
+    if (!Number.isFinite(valor.getTime())) {
+        return "Data inválida";
+    }
+
+    return valor.toLocaleString("pt-BR");
+}
+
 async function atualizarEstatisticas() {
+
     definirTotal(
         "total-equipamentos",
         equipamentos.length
@@ -402,268 +479,35 @@ async function atualizarEstatisticas() {
     );
 }
 
-function renderizarEquipamentos(tipo = null) {
-    const lista = $("device-list");
+// PESQUISA E FILTROS
 
-    if (!lista) return;
+function tipoPagina() {
 
-    lista.replaceChildren();
-
-    const dados = tipo
-        ? equipamentos.filter(e => e.tipo === tipo)
-        : equipamentos;
-
-    if (!dados.length) {
-        const linha = lista.insertRow();
-        const celula = linha.insertCell();
-
-        celula.colSpan = 6;
-        celula.textContent =
-            "Nenhum equipamento cadastrado.";
-
-        return;
+    if (paginaAtual === "tablets") {
+        return "tablet";
     }
 
-    dados.forEach(equipamento => {
-        const linha = lista.insertRow();
+    if (paginaAtual === "netbooks") {
+        return "netbook";
+    }
 
-        linha.insertCell().textContent =
-            equipamento.nome || "—";
-
-        linha.insertCell().textContent =
-            equipamento.patrimonio || "—";
-
-        linha.insertCell().textContent =
-            equipamento.tipo || "—";
-
-        const status = linha.insertCell();
-        const indicador = document.createElement("span");
-
-        const estado = statusEquipamento(equipamento);
-
-        indicador.className =
-            estado === "online"
-                ? "status-online"
-                : "status-offline";
-
-        indicador.textContent = estado;
-
-        status.appendChild(indicador);
-
-        linha.insertCell().textContent =
-            equipamento.bateria != null
-                ? equipamento.bateria + "%"
-                : "—";
-
-        linha.insertCell().textContent =
-            equipamento.ultima_conexao
-                ? new Date(
-                    equipamento.ultima_conexao
-                ).toLocaleString("pt-BR")
-                : "Sem conexão";
-    });
+    return null;
 }
-
-// CADASTRO
-
-async function cadastrarEquipamento() {
-    const nome = prompt("Nome do equipamento:");
-
-    if (!nome?.trim()) return;
-
-    const patrimonio = prompt("Número do patrimônio:");
-
-    if (!patrimonio?.trim()) return;
-
-    const resposta = prompt(
-        "Digite 1 para Tablet ou 2 para Netbook:"
-    );
-
-    if (!["1", "2"].includes(resposta)) {
-        alert("Tipo de equipamento inválido.");
-        return;
-    }
-
-    const tipo = resposta === "1"
-        ? "tablet"
-        : "netbook";
-
-    const fabricante = prompt("Fabricante:") || "";
-    const modelo = prompt("Modelo:") || "";
-    const numero_serie =
-        prompt("Número de série:") || "";
-
-    const { error } = await db
-        .from("equipamentos")
-        .insert({
-            nome: nome.trim(),
-            patrimonio: patrimonio.trim(),
-            tipo,
-            fabricante,
-            modelo,
-            numero_serie,
-            status: "offline"
-        });
-
-    if (error) {
-        alert("Erro no cadastro: " + error.message);
-        return;
-    }
-
-    alert("Equipamento cadastrado com sucesso!");
-
-    agendarAtualizacao(true);
-}
-
-// NAVEGAÇÃO
-
-async function navegar(pagina) {
-    paginaAtual = pagina;
-
-    const titulos = {
-        inicio: "Visão geral",
-        equipamentos: "Equipamentos",
-        netbooks: "Netbooks",
-        tablets: "Tablets",
-        rastreamento: "Rastreamento",
-        rede: "Monitoramento de rede",
-        alertas: "Central de alertas",
-        historico: "Histórico",
-        relatorios: "Relatórios",
-        configuracoes: "Configurações"
-    };
-
-    $("page-title").textContent =
-        titulos[pagina] || "Painel";
-
-    document.querySelectorAll(".navigation button")
-        .forEach(botao => {
-            botao.classList.toggle(
-                "active",
-                botao.dataset.page === pagina
-            );
-        });
-
-    $("sidebar").classList.remove("open");
-
-    if (typeof destruirMapa === "function") {
-        destruirMapa();
-    }
-
-    if (pagina === "inicio") {
-        $("page-content").innerHTML = conteudoInicial;
-
-        $("add-device")?.addEventListener(
-            "click",
-            cadastrarEquipamento
-        );
-
-        if (await carregarEquipamentos()) {
-            if (paginaAtual !== pagina) return;
-
-            await atualizarEstatisticas();
-            renderizarEquipamentos();
-        }
-
-        if (
-            paginaAtual === pagina &&
-            typeof iniciarMapa === "function"
-        ) {
-            await iniciarMapa();
-        }
-
-    } else if (
-        ["equipamentos", "tablets", "netbooks"]
-            .includes(pagina)
-    ) {
-        $("page-content").innerHTML = `
-            <section class="panel">
-                <div class="panel-header">
-                    <h2>${titulos[pagina]}</h2>
-                    <button id="add-device">
-                        + Cadastrar equipamento
-                    </button>
-                </div>
-
-                <div class="table-container">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Equipamento</th>
-                                <th>Patrimônio</th>
-                                <th>Tipo</th>
-                                <th>Status</th>
-                                <th>Bateria</th>
-                                <th>Última conexão</th>
-                            </tr>
-                        </thead>
-                        <tbody id="device-list"></tbody>
-                    </table>
-                </div>
-            </section>
-        `;
-
-        $("add-device")?.addEventListener(
-            "click",
-            cadastrarEquipamento
-        );
-
-        if (await carregarEquipamentos()) {
-            if (paginaAtual !== pagina) return;
-
-            const tipo = pagina === "tablets"
-                ? "tablet"
-                : pagina === "netbooks"
-                    ? "netbook"
-                    : null;
-
-            renderizarEquipamentos(tipo);
-        }
-
-    } else if (pagina === "rastreamento") {
-        $("page-content").innerHTML = `
-            <section class="panel">
-                <div class="panel-header">
-                    <h2>Localização dos equipamentos</h2>
-                </div>
-                <div id="map"></div>
-            </section>
-        `;
-
-        if (typeof iniciarMapa === "function") {
-            await iniciarMapa();
-        }
-
-    } else {
-        $("page-content").innerHTML = `
-            <section class="panel">
-                <h2>${titulos[pagina] || "Painel"}</h2>
-                <p>Módulo em desenvolvimento.</p>
-            </section>
-        `;
-    }
-
-    atualizarIcones();
-}
-// ==========================================
-// SYSTEM MONITORAMENTO V1.1
-// GERENCIAMENTO DE EQUIPAMENTOS
-// ==========================================
 
 function normalizarPesquisa(valor) {
+
     return String(valor || "")
         .normalize("NFD")
         .replace(/[\u0300-\u036f]/g, "")
-        .toLowerCase();
+        .toLowerCase()
+        .trim();
 }
 
-function criarFiltrosEquipamentos(lista, tipo) {
+function criarFiltrosEquipamentos(lista) {
 
-    let filtros = $("filtros-equipamentos");
+    if ($("filtros-equipamentos")) return;
 
-    if (filtros) return;
-
-    filtros = document.createElement("div");
+    const filtros = document.createElement("div");
 
     filtros.id = "filtros-equipamentos";
 
@@ -680,7 +524,7 @@ function criarFiltrosEquipamentos(lista, tipo) {
             placeholder="Pesquisar nome ou patrimônio"
             style="
                 flex:1;
-                min-width:180px;
+                min-width:160px;
                 padding:12px;
                 border:1px solid #334155;
                 border-radius:8px;
@@ -706,20 +550,26 @@ function criarFiltrosEquipamentos(lista, tipo) {
     `;
 
     const tabela = lista.closest("table");
-    const container = tabela.closest(".table-container");
+
+    const container =
+        tabela.closest(".table-container");
 
     (container || tabela).before(filtros);
 
     $("pesquisar-equipamento")
         .addEventListener("input", () => {
-            renderizarEquipamentos(tipo);
+
+            renderizarEquipamentos(tipoPagina());
         });
 
     $("filtrar-status")
         .addEventListener("change", () => {
-            renderizarEquipamentos(tipo);
+
+            renderizarEquipamentos(tipoPagina());
         });
 }
+
+// BOTÕES DE AÇÃO
 
 function criarBotaoAcao(texto, cor, icone, acao) {
 
@@ -743,19 +593,40 @@ function criarBotaoAcao(texto, cor, icone, acao) {
     `;
 
     const simbolo = document.createElement("i");
+
     simbolo.setAttribute("data-lucide", icone);
+
     simbolo.style.width = "15px";
     simbolo.style.height = "15px";
 
     botao.appendChild(simbolo);
-    botao.appendChild(document.createTextNode(texto));
 
-    botao.addEventListener("click", acao);
+    botao.appendChild(
+        document.createTextNode(texto)
+    );
+
+    botao.addEventListener("click", async () => {
+
+        botao.disabled = true;
+
+        try {
+
+            await acao();
+
+        } catch (erro) {
+
+            alert("Erro: " + erro.message);
+
+        } finally {
+
+            botao.disabled = false;
+        }
+    });
 
     return botao;
 }
 
-// NOVA LISTAGEM
+// LISTAGEM DOS EQUIPAMENTOS
 
 function renderizarEquipamentos(tipo = null) {
 
@@ -763,13 +634,17 @@ function renderizarEquipamentos(tipo = null) {
 
     if (!lista) return;
 
-    criarFiltrosEquipamentos(lista, tipo);
+    criarFiltrosEquipamentos(lista);
 
     const tabela = lista.closest("table");
-    const cabecalho = tabela.querySelector("thead tr");
 
-    if (cabecalho &&
-        !cabecalho.querySelector(".coluna-acoes")) {
+    const cabecalho =
+        tabela.querySelector("thead tr");
+
+    if (
+        cabecalho &&
+        !cabecalho.querySelector(".coluna-acoes")
+    ) {
 
         const th = document.createElement("th");
 
@@ -819,6 +694,7 @@ function renderizarEquipamentos(tipo = null) {
         const celula = linha.insertCell();
 
         celula.colSpan = 7;
+
         celula.textContent =
             "Nenhum equipamento encontrado.";
 
@@ -839,9 +715,12 @@ function renderizarEquipamentos(tipo = null) {
             equipamento.tipo || "—";
 
         const status = linha.insertCell();
-        const indicador = document.createElement("span");
 
-        const estado = statusEquipamento(equipamento);
+        const indicador =
+            document.createElement("span");
+
+        const estado =
+            statusEquipamento(equipamento);
 
         indicador.className =
             estado === "online"
@@ -859,9 +738,9 @@ function renderizarEquipamentos(tipo = null) {
 
         linha.insertCell().textContent =
             equipamento.ultima_conexao
-                ? new Date(
+                ? formatarData(
                     equipamento.ultima_conexao
-                ).toLocaleString("pt-BR")
+                )
                 : "Sem conexão";
 
         const acoes = linha.insertCell();
@@ -873,7 +752,9 @@ function renderizarEquipamentos(tipo = null) {
                 "Detalhes",
                 "#0369a1",
                 "eye",
-                () => detalhesEquipamento(equipamento.id)
+                () => detalhesEquipamento(
+                    equipamento.id
+                )
             )
         );
 
@@ -882,7 +763,9 @@ function renderizarEquipamentos(tipo = null) {
                 "Editar",
                 "#a16207",
                 "pencil",
-                () => editarEquipamento(equipamento.id)
+                () => editarEquipamento(
+                    equipamento.id
+                )
             )
         );
 
@@ -891,7 +774,9 @@ function renderizarEquipamentos(tipo = null) {
                 "Localizar",
                 "#15803d",
                 "map-pin",
-                () => localizarEquipamento(equipamento.id)
+                () => localizarEquipamento(
+                    equipamento.id
+                )
             )
         );
 
@@ -900,7 +785,9 @@ function renderizarEquipamentos(tipo = null) {
                 "Excluir",
                 "#b91c1c",
                 "trash-2",
-                () => excluirEquipamento(equipamento.id)
+                () => excluirEquipamento(
+                    equipamento.id
+                )
             )
         );
     });
@@ -908,33 +795,120 @@ function renderizarEquipamentos(tipo = null) {
     atualizarIcones();
 }
 
-// JANELA DE DETALHES
+// CADASTRAR EQUIPAMENTO
+
+async function cadastrarEquipamento() {
+
+    const nome = prompt("Nome do equipamento:");
+
+    if (!nome?.trim()) return;
+
+    const patrimonio = prompt(
+        "Número do patrimônio:"
+    );
+
+    if (!patrimonio?.trim()) return;
+
+    const resposta = prompt(
+        "Digite 1 para Tablet ou 2 para Netbook:"
+    );
+
+    if (resposta === null) return;
+
+    if (!["1", "2"].includes(resposta)) {
+
+        alert("Tipo de equipamento inválido.");
+
+        return;
+    }
+
+    const tipo = resposta === "1"
+        ? "tablet"
+        : "netbook";
+
+    const fabricante = prompt("Fabricante:");
+
+    if (fabricante === null) return;
+
+    const modelo = prompt("Modelo:");
+
+    if (modelo === null) return;
+
+    const numero_serie = prompt("Número de série:");
+
+    if (numero_serie === null) return;
+
+    const { error } = await db
+        .from("equipamentos")
+        .insert({
+            nome: nome.trim(),
+            patrimonio: patrimonio.trim(),
+            tipo,
+            fabricante: fabricante.trim(),
+            modelo: modelo.trim(),
+            numero_serie: numero_serie.trim(),
+            status: "offline"
+        });
+
+    if (error) {
+
+        alert("Erro no cadastro: " + error.message);
+
+        return;
+    }
+
+    alert("Equipamento cadastrado com sucesso!");
+
+    agendarAtualizacao(true);
+}
+
+// DETALHES DO EQUIPAMENTO
 
 function detalhesEquipamento(id) {
 
-    const e = equipamentos.find(item => item.id === id);
+    const e = equipamentos.find(
+        item => item.id === id
+    );
 
     if (!e) return;
 
     alert(
         "DETALHES DO EQUIPAMENTO\n\n" +
+
         "Nome: " + (e.nome || "—") + "\n" +
-        "Patrimônio: " + (e.patrimonio || "—") + "\n" +
+
+        "Patrimônio: " +
+        (e.patrimonio || "—") + "\n" +
+
         "Tipo: " + (e.tipo || "—") + "\n" +
-        "Fabricante: " + (e.fabricante || "—") + "\n" +
-        "Modelo: " + (e.modelo || "—") + "\n" +
-        "Número de série: " + (e.numero_serie || "—") + "\n" +
-        "Sistema: " + (e.sistema_operacional || "—") + "\n" +
-        "Status: " + statusEquipamento(e) + "\n" +
+
+        "Fabricante: " +
+        (e.fabricante || "—") + "\n" +
+
+        "Modelo: " +
+        (e.modelo || "—") + "\n" +
+
+        "Número de série: " +
+        (e.numero_serie || "—") + "\n" +
+
+        "Sistema operacional: " +
+        (e.sistema_operacional || "—") + "\n" +
+
+        "Status: " +
+        statusEquipamento(e) + "\n" +
+
         "Bateria: " +
-        (e.bateria != null ? e.bateria + "%" : "—") + "\n" +
+        (e.bateria != null
+            ? e.bateria + "%"
+            : "—") + "\n" +
+
         "Vinculado: " +
-        (e.usuario_dispositivo_id ? "Sim" : "Não") + "\n" +
+        (e.usuario_dispositivo_id
+            ? "Sim"
+            : "Não") + "\n" +
+
         "Última conexão: " +
-        (e.ultima_conexao
-            ? new Date(e.ultima_conexao)
-                .toLocaleString("pt-BR")
-            : "Sem conexão")
+        formatarData(e.ultima_conexao)
     );
 }
 
@@ -942,11 +916,16 @@ function detalhesEquipamento(id) {
 
 async function editarEquipamento(id) {
 
-    const e = equipamentos.find(item => item.id === id);
+    const e = equipamentos.find(
+        item => item.id === id
+    );
 
     if (!e) return;
 
-    const nome = prompt("Nome:", e.nome || "");
+    const nome = prompt(
+        "Nome:",
+        e.nome || ""
+    );
 
     if (!nome?.trim()) return;
 
@@ -957,15 +936,20 @@ async function editarEquipamento(id) {
 
     if (!patrimonio?.trim()) return;
 
-    const tipo = prompt(
+    const respostaTipo = prompt(
         "Tipo: tablet ou netbook",
         e.tipo
     );
 
-    if (tipo === null) return;
+    if (respostaTipo === null) return;
+
+    const tipo =
+        respostaTipo.trim().toLowerCase();
 
     if (!["tablet", "netbook"].includes(tipo)) {
+
         alert("Tipo inválido.");
+
         return;
     }
 
@@ -990,6 +974,13 @@ async function editarEquipamento(id) {
 
     if (numero_serie === null) return;
 
+    const sistema_operacional = prompt(
+        "Sistema operacional:",
+        e.sistema_operacional || ""
+    );
+
+    if (sistema_operacional === null) return;
+
     const { data, error } = await db
         .from("equipamentos")
         .update({
@@ -997,138 +988,4 @@ async function editarEquipamento(id) {
             patrimonio: patrimonio.trim(),
             tipo,
             fabricante: fabricante.trim(),
-            modelo: modelo.trim(),
-            numero_serie: numero_serie.trim()
-        })
-        .eq("id", id)
-        .select("id")
-        .single();
-
-    if (error || !data) {
-        alert(
-            "Erro ao editar: " +
-            (error?.message || "Registro não encontrado")
-        );
-        return;
-    }
-
-    alert("Equipamento atualizado com sucesso!");
-
-    agendarAtualizacao(true);
-}
-
-// EXCLUIR EQUIPAMENTO
-
-async function excluirEquipamento(id) {
-
-    const e = equipamentos.find(item => item.id === id);
-
-    if (!e) return;
-
-    const confirmar = confirm(
-        "Deseja excluir o equipamento " +
-        e.nome + "?\n\n" +
-        "O histórico de localização, conexões " +
-        "e alertas associados também poderá ser excluído."
-    );
-
-    if (!confirmar) return;
-
-    const verificacao = prompt(
-        "Digite o patrimônio para confirmar a exclusão:"
-    );
-
-    if (verificacao !== e.patrimonio) {
-        alert("Exclusão cancelada.");
-        return;
-    }
-
-    const { data, error } = await db
-        .from("equipamentos")
-        .delete()
-        .eq("id", id)
-        .select("id")
-        .single();
-
-    if (error || !data) {
-        alert(
-            "Erro ao excluir: " +
-            (error?.message || "Registro não encontrado")
-        );
-        return;
-    }
-
-    alert("Equipamento excluído com sucesso!");
-
-    agendarAtualizacao(true);
-}
-
-// ÚLTIMA LOCALIZAÇÃO REGISTRADA
-
-async function localizarEquipamento(id) {
-
-    const { data, error } = await db
-        .from("localizacoes")
-        .select("*")
-        .eq("equipamento_id", id)
-        .order("registrado_em", {
-            ascending: false
-        })
-        .limit(1)
-        .maybeSingle();
-
-    if (error) {
-        alert("Erro ao localizar: " + error.message);
-        return;
-    }
-
-    if (!data) {
-        alert(
-            "Este equipamento ainda não enviou " +
-            "nenhuma localização."
-        );
-        return;
-    }
-
-    const latitude = Number(data.latitude);
-    const longitude = Number(data.longitude);
-
-    if (
-        data.latitude == null ||
-        data.longitude == null ||
-        !Number.isFinite(latitude) ||
-        !Number.isFinite(longitude) ||
-        Math.abs(latitude) > 90 ||
-        Math.abs(longitude) > 180
-    ) {
-        alert("Localização inválida.");
-        return;
-    }
-
-    const confirmar = confirm(
-        "ÚLTIMA LOCALIZAÇÃO REGISTRADA\n\n" +
-        "Latitude: " + latitude + "\n" +
-        "Longitude: " + longitude + "\n" +
-        "Precisão: " +
-        (data.precisao != null
-            ? Math.round(data.precisao) + " metros"
-            : "Indisponível") + "\n" +
-        "Registrado em: " +
-        new Date(data.registrado_em)
-            .toLocaleString("pt-BR") +
-        "\n\nAbrir localização no Google Maps?"
-    );
-
-    if (!confirmar) return;
-
-    const coordenadas = encodeURIComponent(
-        latitude + "," + longitude
-    );
-
-    window.open(
-        "https://www.google.com/maps/search/?api=1&query=" +
-        coordenadas,
-        "_blank",
-        "noopener,noreferrer"
-    );
-}
+            modelo: modelo.trim
