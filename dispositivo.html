@@ -2,207 +2,355 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>System Monitoramento</title>
 
-    <title>System Monitoramento</title>
+<style>
+* {
+    box-sizing: border-box;
+}
 
-    <style>
-        * {
-            box-sizing: border-box;
-        }
+body {
+    background: #0f172a;
+    color: white;
+    font-family: Arial, sans-serif;
+    margin: 0;
+    padding: 20px;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
 
-        body {
-            background: #0f172a;
-            color: white;
-            font-family: Arial, sans-serif;
-            margin: 0;
-            padding: 20px;
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
+.card {
+    background: #1e293b;
+    padding: 25px;
+    border-radius: 18px;
+    width: 100%;
+    max-width: 420px;
+    text-align: center;
+}
 
-        .card {
-            background: #1e293b;
-            padding: 25px;
-            border-radius: 18px;
-            width: 100%;
-            max-width: 420px;
-            text-align: center;
-        }
+h2 {
+    color: #38bdf8;
+}
 
-        h2 {
-            color: #38bdf8;
-        }
+input, button {
+    width: 100%;
+    padding: 15px;
+    margin-top: 12px;
+    border-radius: 10px;
+    border: none;
+    font-size: 16px;
+}
 
-        input, button {
-            width: 100%;
-            padding: 15px;
-            margin-top: 12px;
-            border-radius: 10px;
-            border: none;
-            font-size: 16px;
-        }
+input {
+    background: #334155;
+    color: white;
+}
 
-        input {
-            background: #334155;
-            color: white;
-        }
+button {
+    background: #0284c7;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+}
 
-        button {
-            background: #0284c7;
-            color: white;
-            font-weight: bold;
-            cursor: pointer;
-        }
+button:disabled {
+    opacity: 0.5;
+}
 
-        .dados {
-            background: #0f172a;
-            padding: 15px;
-            border-radius: 12px;
-            margin-top: 20px;
-            text-align: left;
-        }
+.parar {
+    background: #dc2626;
+}
 
-        #status {
-            color: #fbbf24;
-        }
-    </style>
+.dados {
+    background: #0f172a;
+    padding: 15px;
+    border-radius: 12px;
+    margin-top: 20px;
+    text-align: left;
+}
+
+#status {
+    color: #fbbf24;
+}
+
+.aviso {
+    color: #94a3b8;
+    font-size: 13px;
+    line-height: 1.6;
+}
+</style>
 </head>
 
 <body>
 
 <div class="card">
 
-    <h2>SYSTEM MONITORAMENTO</h2>
+<h2>SYSTEM MONITORAMENTO</h2>
 
-    <p>Vinculação de equipamento</p>
+<p>Monitoramento do dispositivo</p>
 
-    <input id="patrimonio"
-           placeholder="Número do patrimônio">
+<input id="email"
+       type="email"
+       placeholder="E-mail do dispositivo"
+       autocomplete="username">
 
-    <button onclick="ativar()">
-        Ativar monitoramento
-    </button>
+<input id="senha"
+       type="password"
+       placeholder="Senha"
+       autocomplete="current-password">
 
-    <button onclick="parar()">
-        Desativar monitoramento
-    </button>
+<button id="ativar" onclick="ativar()">
+    Ativar monitoramento
+</button>
 
-    <div class="dados">
-        <p>Status: <span id="status">Inativo</span></p>
-        <p>Latitude: <span id="latitude">—</span></p>
-        <p>Longitude: <span id="longitude">—</span></p>
-        <p>Precisão: <span id="precisao">—</span></p>
-        <p>Bateria: <span id="bateria">—</span></p>
-        <p>Última leitura: <span id="horario">—</span></p>
-    </div>
+<button class="parar" onclick="parar()">
+    Desativar monitoramento
+</button>
 
-    <p>
-        A localização será coletada com sua autorização
-        enquanto esta página estiver ativa.
-    </p>
+<div class="dados">
+    <p>Status: <span id="status">Inativo</span></p>
+    <p>Latitude: <span id="latitude">—</span></p>
+    <p>Longitude: <span id="longitude">—</span></p>
+    <p>Precisão: <span id="precisao">—</span></p>
+    <p>Bateria: <span id="bateria">—</span></p>
+    <p>Último envio: <span id="horario">—</span></p>
+</div>
+
+<p class="aviso">
+    Ao ativar, você autoriza o envio da localização
+    e da bateria deste dispositivo ao painel.
+    Mantenha esta página aberta.
+    Você pode desativar o monitoramento a qualquer momento.
+</p>
 
 </div>
 
-<script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-let rastreador = null;
-let ativo = false;
+<script src="supabase.js"></script>
+
+<script>
 
 const $ = id => document.getElementById(id);
 
-function ativar() {
+// Sessão separada da conta administrativa.
+const dispositivoDB = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY,
+    {
+        auth: {
+            persistSession: false,
+            autoRefreshToken: true,
+            detectSessionInUrl: false
+        }
+    }
+);
 
-    const patrimonio = $("patrimonio").value.trim();
+let ativo = false;
+let intervalo = null;
+let enviando = false;
+let geracao = 0;
 
-    if (!patrimonio) {
-        alert("Informe o patrimônio cadastrado.");
+function status(texto, cor = "#fbbf24") {
+    $("status").textContent = texto;
+    $("status").style.color = cor;
+}
+
+async function ativar() {
+
+    if (ativo) return;
+
+    const email = $("email").value.trim();
+    const password = $("senha").value;
+
+    if (!email || !password) {
+        alert("Informe o e-mail e a senha.");
         return;
     }
 
     if (!navigator.geolocation) {
-        alert("GPS não suportado pelo navegador.");
+        status("GPS não suportado", "#ef4444");
         return;
     }
 
-    if (ativo) return;
+    $("ativar").disabled = true;
+    const tentativa = ++geracao;
 
-    ativo = true;
+    status("Autenticando...");
 
-    $("status").textContent = "Solicitando GPS...";
+    try {
 
-    rastreador = navigator.geolocation.watchPosition(
+        const { error } =
+            await dispositivoDB.auth.signInWithPassword({
+                email,
+                password
+            });
 
-        async posicao => {
-
-            if (!ativo) return;
-
-            $("latitude").textContent =
-                posicao.coords.latitude.toFixed(6);
-
-            $("longitude").textContent =
-                posicao.coords.longitude.toFixed(6);
-
-            $("precisao").textContent =
-                Math.round(posicao.coords.accuracy) + " m";
-
-            $("horario").textContent =
-                new Date().toLocaleString("pt-BR");
-
-            $("status").textContent = "GPS ativo";
-            $("status").style.color = "#22c55e";
-
-            if (navigator.getBattery) {
-                try {
-                    const bateria =
-                        await navigator.getBattery();
-
-                    $("bateria").textContent =
-                        Math.round(bateria.level * 100) + "%";
-                } catch {
-                    $("bateria").textContent =
-                        "Indisponível";
-                }
-            } else {
-                $("bateria").textContent =
-                    "Indisponível";
-            }
-        },
-
-        erro => {
-            $("status").textContent = erro.message;
-            $("status").style.color = "#ef4444";
-            parar(false);
-        },
-
-        {
-            enableHighAccuracy: true,
-            timeout: 20000,
-            maximumAge: 5000
+        if (tentativa !== geracao) {
+            await dispositivoDB.auth.signOut({
+                scope: "local"
+            });
+            return;
         }
-    );
+
+        if (error) throw error;
+
+        $("senha").value = "";
+
+        ativo = true;
+
+        status("Solicitando localização...");
+
+        intervalo = setInterval(
+            enviarLocalizacao,
+            30000
+        );
+
+        await enviarLocalizacao();
+
+    } catch (erro) {
+
+        if (tentativa !== geracao) return;
+
+        status(erro.message, "#ef4444");
+
+        ativo = false;
+        $("ativar").disabled = false;
+    }
 }
 
-function parar(mostrarStatus = true) {
+function obterLocalizacao() {
+    return new Promise((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(
+            resolve,
+            reject,
+            {
+                enableHighAccuracy: true,
+                timeout: 20000,
+                maximumAge: 5000
+            }
+        );
+    });
+}
 
+async function obterBateria() {
+
+    if (!navigator.getBattery) return null;
+
+    try {
+        const bateria = await navigator.getBattery();
+
+        return Math.round(bateria.level * 100);
+
+    } catch {
+        return null;
+    }
+}
+
+async function enviarLocalizacao() {
+
+    if (!ativo || enviando) return;
+
+    enviando = true;
+
+    const tentativa = geracao;
+
+    try {
+
+        const posicao = await obterLocalizacao();
+
+        const bateria = await obterBateria();
+
+        if (!ativo || tentativa !== geracao) return;
+
+        const latitude = posicao.coords.latitude;
+        const longitude = posicao.coords.longitude;
+        const precisao = posicao.coords.accuracy;
+
+        const { data, error } =
+            await dispositivoDB.rpc(
+                "enviar_monitoramento",
+                {
+                    p_latitude: latitude,
+                    p_longitude: longitude,
+                    p_precisao: precisao,
+                    p_bateria: bateria
+                }
+            );
+
+        if (error) throw error;
+
+        if (data !== true) {
+            throw new Error("Envio não confirmado");
+        }
+
+        if (!ativo || tentativa !== geracao) return;
+
+        $("latitude").textContent =
+            latitude.toFixed(6);
+
+        $("longitude").textContent =
+            longitude.toFixed(6);
+
+        $("precisao").textContent =
+            Math.round(precisao) + " m";
+
+        $("bateria").textContent =
+            bateria === null
+                ? "Indisponível"
+                : bateria + "%";
+
+        $("horario").textContent =
+            new Date().toLocaleString("pt-BR");
+
+        status("ONLINE — Dados enviados", "#22c55e");
+
+    } catch (erro) {
+
+        if (ativo && tentativa === geracao) {
+            status(
+                "Falha: " + erro.message,
+                "#ef4444"
+            );
+        }
+
+    } finally {
+        enviando = false;
+    }
+}
+
+async function parar() {
+
+    geracao++;
     ativo = false;
 
-    if (rastreador !== null) {
-        navigator.geolocation.clearWatch(rastreador);
-        rastreador = null;
-    }
+    clearInterval(intervalo);
+    intervalo = null;
 
-    if (mostrarStatus) {
-        $("status").textContent = "Desativado";
-        $("status").style.color = "#fbbf24";
+    status("Monitoramento desativado");
+
+    try {
+        await dispositivoDB.auth.signOut({
+            scope: "local"
+        });
+    } finally {
+        $("ativar").disabled = false;
     }
 }
 
-window.addEventListener("pagehide", () => parar());
+window.addEventListener("pagehide", () => {
+    ativo = false;
+    geracao++;
+    clearInterval(intervalo);
+});
+
+window.addEventListener("online", () => {
+    if (ativo) enviarLocalizacao();
+});
 
 </script>
 
