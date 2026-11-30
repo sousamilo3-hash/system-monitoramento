@@ -8,7 +8,7 @@
     <meta name="viewport"
           content="width=device-width, initial-scale=1.0">
 
-    <title>System Monitoramento V1.7</title>
+    <title>System Monitoramento V1.7.2</title>
 
     <link rel="stylesheet" href="style.css?v=1.7">
 
@@ -357,13 +357,14 @@
                     </div>
 
                     <p id="map-diagnostic"
+                       role="status"
                        style="
                        padding:10px;
                        font-size:12px;
                        color:#38bdf8;
                        ">
 
-                        Verificando biblioteca do mapa...
+                        Verificando módulo do mapa 3D...
 
                     </p>
 
@@ -427,7 +428,7 @@
             <footer class="main-footer">
 
                 SYSTEM MONITORAMENTO |
-                Versão 1.7 — Individual Tracking
+                Versão 1.7.2 — Individual Tracking
 
             </footer>
 
@@ -450,45 +451,58 @@
     <script src="historico.js?v=1.7"></script>
 
     <script
-        src="mapa3d.js?v=1.7.1"
+        src="mapa3d.js?v=1.7.2"
         onerror="window.falhaMapa3D=true">
     </script>
 
     <script>
 
-        const diagnostico =
-            document.getElementById("map-diagnostic");
+        (function () {
 
-        if (!window.maplibregl) {
+            const diagnostico =
+                document.getElementById("map-diagnostic");
 
-            diagnostico.textContent =
-                "MapLibre indisponível — modo clássico";
+            if (!diagnostico) return;
 
-            diagnostico.style.color = "#ef4444";
+            if (!window.maplibregl) {
 
-        } else if (window.falhaMapa3D) {
+                diagnostico.textContent =
+                    "MapLibre indisponível — modo clássico";
 
-            diagnostico.textContent =
-                "Falha ao carregar mapa3d.js";
+                diagnostico.style.color = "#ef4444";
 
-            diagnostico.style.color = "#ef4444";
+            } else if (window.falhaMapa3D) {
 
-        } else {
+                diagnostico.textContent =
+                    "Falha ao carregar mapa3d.js V1.7.2";
 
-            diagnostico.textContent =
-                "Biblioteca 3D carregada — V1.7";
+                diagnostico.style.color = "#ef4444";
 
-            diagnostico.style.color = "#22c55e";
+            } else if (!window.SYSTEM_MAPA3D_V172_READY) {
 
-        }
+                diagnostico.textContent =
+                    "Módulo 3D não inicializado — verificar mapa3d.js";
 
-        if (window.lucide) {
-            lucide.createIcons();
-        }
+                diagnostico.style.color = "#ef4444";
+
+            } else {
+
+                diagnostico.textContent =
+                    "Módulo 3D V1.7.2 carregado — aguardando mapa";
+
+                diagnostico.style.color = "#22c55e";
+
+            }
+
+            if (window.lucide) {
+                lucide.createIcons();
+            }
+
+        })();
 
     </script>
 
 </body>
 </html>
 
-<!-- FIM SYSTEM MONITORAMENTO V1.7 -->
+<!-- FIM SYSTEM MONITORAMENTO V1.7.2 -->
