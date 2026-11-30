@@ -1,7 +1,9 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
+
     <meta name="viewport"
           content="width=device-width, initial-scale=1.0">
 
@@ -29,13 +31,17 @@
 
             <div class="brand">
                 <i data-lucide="shield-check"></i>
+
                 <h1>SYSTEM MONITORAMENTO</h1>
+
                 <p>Central de Segurança e Rastreamento</p>
             </div>
 
             <form id="login-form">
 
-                <label>E-mail administrativo</label>
+                <label for="email">
+                    E-mail administrativo
+                </label>
 
                 <input
                     type="email"
@@ -45,7 +51,7 @@
                     required
                 >
 
-                <label>Senha</label>
+                <label for="password">Senha</label>
 
                 <input
                     type="password"
@@ -78,9 +84,13 @@
         <aside class="sidebar" id="sidebar">
 
             <div class="sidebar-brand">
+
                 <i data-lucide="shield-check"></i>
+
                 <h2>SYSTEM</h2>
+
                 <span>MONITORAMENTO</span>
+
             </div>
 
             <nav class="navigation">
@@ -146,94 +156,147 @@
 
         <main class="main-content">
 
+            <!-- CABEÇALHO -->
+
             <header class="topbar">
 
                 <button id="menu-button"
                         aria-label="Abrir menu">
+
                     <i data-lucide="menu"></i>
+
                 </button>
 
                 <h2 id="page-title">Visão geral</h2>
 
                 <div class="system-status">
+
                     <span id="connection-status">
                         Aguardando conexão
                     </span>
+
                 </div>
 
                 <div class="user-profile">
+
                     <i data-lucide="circle-user"></i>
-                    <span id="admin-name">Administrador</span>
+
+                    <span id="admin-name">
+                        Administrador
+                    </span>
+
                 </div>
 
             </header>
 
+            <!-- CONTEÚDO PRINCIPAL -->
+
             <section id="page-content">
 
                 <div class="welcome">
+
                     <h1>Central de Monitoramento</h1>
-                    <p>Gerenciamento de equipamentos escolares</p>
+
+                    <p>
+                        Gerenciamento de equipamentos escolares
+                    </p>
+
                 </div>
+
+                <!-- ESTATÍSTICAS -->
 
                 <div class="stats-grid">
 
                     <div class="stat-card">
+
                         <i data-lucide="monitor"></i>
+
                         <span>Total de equipamentos</span>
+
                         <h2 id="total-equipamentos">--</h2>
+
                     </div>
 
                     <div class="stat-card">
+
                         <i data-lucide="wifi"></i>
+
                         <span>Equipamentos online</span>
+
                         <h2 id="total-online">--</h2>
+
                     </div>
 
                     <div class="stat-card">
+
                         <i data-lucide="wifi-off"></i>
+
                         <span>Equipamentos offline</span>
+
                         <h2 id="total-offline">--</h2>
+
                     </div>
 
                     <div class="stat-card">
+
                         <i data-lucide="laptop"></i>
+
                         <span>Netbooks cadastrados</span>
+
                         <h2 id="total-netbooks">--</h2>
+
                     </div>
 
                     <div class="stat-card">
+
                         <i data-lucide="tablet"></i>
+
                         <span>Tablets cadastrados</span>
+
                         <h2 id="total-tablets">--</h2>
+
                     </div>
 
                     <div class="stat-card">
+
                         <i data-lucide="shield-alert"></i>
+
                         <span>Alertas ativos</span>
+
                         <h2 id="total-alertas">--</h2>
+
                     </div>
 
                 </div>
 
+                <!-- MAPA DE RASTREAMENTO -->
+
                 <div class="panel">
 
                     <div class="panel-header">
+
                         <h2>Mapa de rastreamento</h2>
+
                         <i data-lucide="map-pin"></i>
+
                     </div>
 
                     <div id="map"></div>
 
                 </div>
 
+                <!-- EQUIPAMENTOS -->
+
                 <div class="panel">
 
                     <div class="panel-header">
+
                         <h2>Equipamentos monitorados</h2>
 
-                        <button id="add-device">
+                        <button id="add-device" type="button">
                             + Cadastrar equipamento
                         </button>
+
                     </div>
 
                     <div class="table-container">
@@ -241,22 +304,35 @@
                         <table>
 
                             <thead>
+
                                 <tr>
+
                                     <th>Equipamento</th>
+
                                     <th>Patrimônio</th>
+
                                     <th>Tipo</th>
+
                                     <th>Status</th>
+
                                     <th>Bateria</th>
+
                                     <th>Última conexão</th>
+
                                 </tr>
+
                             </thead>
 
                             <tbody id="device-list">
+
                                 <tr>
+
                                     <td colspan="6">
                                         Aguardando conexão
                                     </td>
+
                                 </tr>
+
                             </tbody>
 
                         </table>
@@ -267,17 +343,27 @@
 
             </section>
 
+            <!-- RODAPÉ -->
+
             <footer class="main-footer">
-                System Monitoramento | Versão 1.0
+
+                System Monitoramento | Versão 1.2
+
             </footer>
 
         </main>
 
     </div>
 
+    <!-- ARQUIVOS DO SISTEMA -->
+
     <script src="supabase.js"></script>
+
     <script src="mapa.js"></script>
+
     <script src="app.js"></script>
+
+    <script src="equipamentos.js"></script>
 
     <script>
         if (window.lucide) {
