@@ -1,18 +1,18 @@
 
-/* SYSTEM MONITORAMENTO V1.6 LIVE */
+/* SYSTEM MONITORAMENTO V1.7
+   INDIVIDUAL TRACKING */
 
 (() => {
     "use strict";
 
     let mapa = null;
     let seguindo = null;
-    let geracao = 0;
     let consulta = null;
+    let geracao = 0;
     let centralizado = false;
     let classico = false;
 
     const pontos = new Map();
-
     const iniciarOriginal = iniciarMapa;
     const destruirOriginal = destruirMapa;
     const recarregarOriginal = recarregarMapa;
@@ -20,169 +20,247 @@
     const css = document.createElement("style");
 
     css.textContent = `
-        .live-map {
-            position:relative;
-            height:540px;
-            width:100%;
-            overflow:hidden;
-            border-radius:16px;
-            background:#e2e8f0;
-        }
+    .tracking-layout {
+        display:grid;
+        grid-template-columns:250px minmax(0,1fr);
+        height:600px;
+        border-radius:16px;
+        overflow:hidden;
+        background:#0f172a;
+    }
 
-        #live-canvas {
-            width:100%;
-            height:100%;
-        }
+    .tracking-sidebar {
+        padding:14px;
+        overflow:auto;
+        color:white;
+        background:#111827;
+    }
 
-        .live-tools {
-            position:absolute;
-            top:12px;
-            left:12px;
-            z-index:5;
-            display:flex;
-            flex-wrap:wrap;
-            gap:6px;
-            max-width:78%;
-        }
+    .tracking-sidebar h3 {
+        color:#38bdf8;
+        margin:0 0 14px;
+    }
 
-        .live-tools button {
-            background:#0f172a;
-            color:white;
-            border:1px solid #334155;
-            padding:10px;
-            border-radius:8px;
-            cursor:pointer;
-        }
+    .tracking-sidebar input,
+    .tracking-sidebar select {
+        width:100%;
+        padding:10px;
+        margin-bottom:10px;
+        border:1px solid #334155;
+        border-radius:8px;
+        background:#0f172a;
+        color:white;
+    }
 
-        .live-dot {
-            width:18px;
-            height:18px;
-            border:3px solid white;
-            border-radius:50%;
-            background:var(--cor);
-            box-shadow:0 0 15px var(--cor);
-            cursor:pointer;
-        }
+    .tracking-device {
+        display:block;
+        width:100%;
+        text-align:left;
+        padding:12px;
+        margin-bottom:8px;
+        border:1px solid #334155;
+        border-left:4px solid var(--cor);
+        border-radius:9px;
+        background:#1e293b;
+        color:white;
+        cursor:pointer;
+    }
 
-        .live-dot.online {
-            animation:pulseLive 1.8s infinite;
-        }
+    .tracking-device:hover {
+        background:#334155;
+    }
 
-        @keyframes pulseLive {
-            0% {box-shadow:0 0 0 0 var(--cor);}
-            75% {box-shadow:0 0 0 14px transparent;}
-            100% {box-shadow:0 0 0 0 transparent;}
-        }
+    .tracking-device small {
+        display:block;
+        margin-top:6px;
+        color:#94a3b8;
+    }
 
-        .live-label {
-            position:absolute;
-            bottom:26px;
-            left:50%;
-            transform:translateX(-50%);
-            background:#0f172a;
-            color:white;
-            padding:6px 10px;
-            border-radius:6px;
-            white-space:nowrap;
-            font-size:11px;
-            pointer-events:none;
-        }
+    .tracking-map {
+        position:relative;
+        min-width:0;
+        height:100%;
+    }
 
-        #live-status {
-            position:absolute;
-            bottom:35px;
-            left:12px;
-            z-index:5;
-            background:#0f172a;
-            color:white;
-            padding:12px;
-            border-radius:10px;
-            font-size:12px;
-            max-width:78%;
-        }
+    #tracking-canvas {
+        width:100%;
+        height:100%;
+    }
 
-        .live-popup {
-            background:#0f172a;
-            color:white;
-            padding:15px;
-            border-radius:10px;
-            min-width:180px;
-        }
+    .tracking-tools {
+        position:absolute;
+        top:12px;
+        left:12px;
+        z-index:5;
+        display:flex;
+        flex-wrap:wrap;
+        gap:6px;
+        max-width:80%;
+    }
 
-        .live-popup h3 {
-            color:#38bdf8;
-            margin-top:0;
-        }
+    .tracking-tools button {
+        padding:10px;
+        border:1px solid #334155;
+        border-radius:8px;
+        background:#0f172a;
+        color:white;
+        cursor:pointer;
+    }
 
-        .live-popup button {
-            background:#2563eb;
-            color:white;
-            padding:10px;
-            border:0;
-            border-radius:8px;
-            width:100%;
-            cursor:pointer;
-        }
+    .tracking-dot {
+        width:20px;
+        height:20px;
+        border:3px solid white;
+        border-radius:50%;
+        background:var(--cor);
+        box-shadow:0 0 12px var(--cor);
+        cursor:pointer;
+    }
 
-        .live-map .maplibregl-popup-content {
-            padding:0;
-            background:#0f172a;
-            border-radius:10px;
-        }
+    .tracking-dot.online {
+        animation:trackingPulse 2s infinite;
+    }
 
-        .live-map .maplibregl-popup-close-button {
-            color:white;
-        }
+    @keyframes trackingPulse {
+        0% {box-shadow:0 0 0 0 var(--cor);}
+        75% {box-shadow:0 0 0 14px transparent;}
+        100% {box-shadow:0 0 0 0 transparent;}
+    }
 
-        @media(prefers-reduced-motion:reduce) {
-            .live-dot.online {
-                animation:none;
-            }
+    .tracking-label {
+        position:absolute;
+        bottom:26px;
+        left:50%;
+        transform:translateX(-50%);
+        padding:5px 9px;
+        border-radius:6px;
+        background:#0f172a;
+        color:white;
+        font-size:11px;
+        white-space:nowrap;
+        pointer-events:none;
+    }
+
+    #tracking-status {
+        position:absolute;
+        bottom:35px;
+        left:12px;
+        z-index:5;
+        background:#0f172a;
+        color:white;
+        padding:12px;
+        border-radius:9px;
+        font-size:12px;
+        max-width:80%;
+    }
+
+    .tracking-popup {
+        padding:15px;
+        background:#0f172a;
+        color:white;
+        border-radius:10px;
+        min-width:180px;
+    }
+
+    .tracking-popup h3 {
+        color:#38bdf8;
+        margin-top:0;
+    }
+
+    .tracking-popup button {
+        width:100%;
+        padding:10px;
+        border:0;
+        border-radius:8px;
+        background:#2563eb;
+        color:white;
+        cursor:pointer;
+    }
+
+    .tracking-map .maplibregl-popup-content {
+        padding:0;
+        background:#0f172a;
+        border-radius:10px;
+    }
+
+    .tracking-map .maplibregl-popup-close-button {
+        color:white;
+    }
+
+    @media(max-width:750px) {
+        .tracking-layout {
+            grid-template-columns:1fr;
+            grid-template-rows:210px 450px;
+            height:660px;
         }
+    }
+
+    @media(prefers-reduced-motion:reduce) {
+        .tracking-dot.online {
+            animation:none;
+        }
+    }
     `;
 
     document.head.appendChild(css);
 
+    const el = id => document.getElementById(id);
+
     function mensagem(texto) {
-        const el = document.getElementById("live-status");
-        if (el) el.textContent = texto;
+        if (el("tracking-status"))
+            el("tracking-status").textContent = texto;
+    }
+
+    function online(e) {
+        return statusEquipamento(e) === "online";
     }
 
     function cor(e) {
-        if (statusEquipamento(e) !== "online")
-            return "#ef4444";
-
-        if (e.tipo === "netbook")
-            return "#38bdf8";
-
+        if (!online(e)) return "#ef4444";
+        if (e.tipo === "netbook") return "#38bdf8";
         if (e.categoria_tablet === "antigo")
             return "#eab308";
-
         return "#22c55e";
+    }
+
+    function acompanhar(id) {
+        const p = pontos.get(id);
+
+        if (!mapa || !p) return;
+
+        seguindo = id;
+
+        mapa.easeTo({
+            center:p.destino,
+            zoom:18,
+            pitch:55,
+            duration:900
+        });
     }
 
     function criarPopup(e, local) {
         const div = document.createElement("div");
-        div.className = "live-popup";
+        div.className = "tracking-popup";
 
         const titulo = document.createElement("h3");
         titulo.textContent = e.nome;
         div.appendChild(titulo);
 
         const dados = [
-            ["Patrimônio", e.patrimonio],
-            ["Tipo", e.tipo],
-            ["Status", statusEquipamento(e)],
-            ["Bateria", e.bateria == null
+            ["Patrimônio",e.patrimonio],
+            ["Tipo",e.tipo],
+            ["Série",e.numero_serie || "--"],
+            ["Status",online(e) ? "Online" : "Offline"],
+            ["Bateria",e.bateria == null
                 ? "--" : e.bateria + "%"],
-            ["Precisão", local.precisao == null
+            ["Precisão",local.precisao == null
                 ? "--" : Math.round(local.precisao) + " m"],
             ["Última posição",
                 new Date(local.registrado_em)
                     .toLocaleString("pt-BR")]
         ];
 
-        dados.forEach(([nome, valor]) => {
+        dados.forEach(([nome,valor]) => {
             const p = document.createElement("p");
             p.textContent = nome + ": " + valor;
             div.appendChild(p);
@@ -192,20 +270,8 @@
         botao.textContent = "Acompanhar aparelho";
 
         botao.onclick = () => {
-            const ponto = pontos.get(e.id);
-
-            if (!mapa || !ponto) return;
-
-            seguindo = e.id;
-
-            mapa.easeTo({
-                center:ponto.destino,
-                zoom:17,
-                pitch:55,
-                duration:800
-            });
-
-            ponto.popup.remove();
+            acompanhar(e.id);
+            pontos.get(e.id)?.popup.remove();
         };
 
         div.appendChild(botao);
@@ -213,37 +279,37 @@
         return div;
     }
 
-    function mover(ponto, destino) {
-        if (ponto.animacao)
-            cancelAnimationFrame(ponto.animacao);
+    function mover(p, destino) {
+        if (p.animacao)
+            cancelAnimationFrame(p.animacao);
 
-        const inicio = ponto.marker.getLngLat();
+        const inicio = p.marker.getLngLat();
         const tempo = performance.now();
         const atual = geracao;
 
-        ponto.destino = destino;
+        p.destino = destino;
 
         function animar(agora) {
             if (!mapa || atual !== geracao) return;
 
-            const p = Math.min(
-                (agora - tempo) / 1200, 1
+            const t = Math.min(
+                (agora-tempo)/1000,1
             );
 
-            const s = p * p * (3 - 2 * p);
+            const s = t*t*(3-2*t);
 
-            ponto.marker.setLngLat([
-                inicio.lng + (destino[0] - inicio.lng) * s,
-                inicio.lat + (destino[1] - inicio.lat) * s
+            p.marker.setLngLat([
+                inicio.lng+(destino[0]-inicio.lng)*s,
+                inicio.lat+(destino[1]-inicio.lat)*s
             ]);
 
-            if (p < 1)
-                ponto.animacao = requestAnimationFrame(animar);
+            if (t < 1)
+                p.animacao = requestAnimationFrame(animar);
             else
-                ponto.animacao = null;
+                p.animacao = null;
         }
 
-        ponto.animacao = requestAnimationFrame(animar);
+        p.animacao = requestAnimationFrame(animar);
     }
 
     function atualizarPonto(e, local) {
@@ -252,63 +318,118 @@
             Number(local.latitude)
         ];
 
-        let ponto = pontos.get(e.id);
+        let p = pontos.get(e.id);
 
-        if (!ponto) {
-            const el = document.createElement("div");
-            el.className = "live-dot";
+        if (!p) {
+            const elemento = document.createElement("div");
+            elemento.className = "tracking-dot";
 
             const label = document.createElement("span");
-            label.className = "live-label";
-            el.appendChild(label);
+            label.className = "tracking-label";
+
+            elemento.appendChild(label);
 
             const popup = new maplibregl.Popup({
-                offset:22
+                offset:25
             });
 
             const marker = new maplibregl.Marker({
-                element:el
+                element:elemento
             })
             .setLngLat(destino)
             .setPopup(popup)
             .addTo(mapa);
 
-            ponto = {
+            p = {
                 marker,
                 popup,
-                el,
+                elemento,
                 label,
                 destino,
-                animacao:null
+                animacao:null,
+                equipamento:e
             };
 
-            pontos.set(e.id, ponto);
+            pontos.set(e.id,p);
         }
 
-        ponto.label.textContent = e.nome;
+        p.equipamento = e;
 
-        ponto.el.style.setProperty("--cor", cor(e));
+        p.label.textContent = e.nome;
 
-        ponto.el.classList.toggle(
-            "online",
-            statusEquipamento(e) === "online"
+        p.elemento.style.setProperty(
+            "--cor",cor(e)
         );
 
-        ponto.popup.setDOMContent(criarPopup(e, local));
+        p.elemento.classList.toggle(
+            "online",online(e)
+        );
+
+        p.popup.setDOMContent(
+            criarPopup(e,local)
+        );
 
         if (
-            ponto.destino[0] !== destino[0] ||
-            ponto.destino[1] !== destino[1]
+            p.destino[0] !== destino[0] ||
+            p.destino[1] !== destino[1]
         ) {
-            mover(ponto, destino);
+            mover(p,destino);
 
             if (seguindo === e.id) {
                 mapa.easeTo({
                     center:destino,
-                    duration:1200
+                    duration:1000
                 });
             }
         }
+    }
+
+    function separarPontos() {
+        if (!mapa) return;
+
+        const grupos = new Map();
+
+        pontos.forEach(p => {
+            p.marker.setOffset([0,0]);
+
+            if (p.elemento.style.display === "none")
+                return;
+
+            const tela = mapa.project(p.destino);
+
+            const chave =
+                Math.round(tela.x/40) + ":" +
+                Math.round(tela.y/40);
+
+            if (!grupos.has(chave))
+                grupos.set(chave,[]);
+
+            grupos.get(chave).push(p);
+        });
+
+        grupos.forEach(grupo => {
+            if (grupo.length < 2) return;
+
+            grupo.sort((a,b) =>
+                a.equipamento.id.localeCompare(
+                    b.equipamento.id
+                )
+            );
+
+            const raio = Math.max(
+                30,grupo.length*6
+            );
+
+            grupo.forEach((p,i) => {
+                const angulo =
+                    (2*Math.PI*i)/grupo.length;
+
+                p.marker.setOffset([
+                    Math.cos(angulo)*raio,
+                    Math.sin(angulo)*raio
+                ]);
+            });
+        });
     }
 
     function remover(id) {
@@ -328,18 +449,110 @@
             seguindo = null;
     }
 
+    function renderizarLista() {
+        const lista = el("tracking-list");
+
+        if (!lista) return;
+
+        const busca = (
+            el("tracking-search")?.value || ""
+        ).toLowerCase();
+
+        const filtro =
+            el("tracking-filter")?.value || "todos";
+
+        lista.replaceChildren();
+
+        let total = 0;
+
+        pontos.forEach((p,id) => {
+            const e = p.equipamento;
+
+            const texto = [
+                e.nome,
+                e.patrimonio,
+                e.numero_serie
+            ].join(" ").toLowerCase();
+
+            const visivel =
+                texto.includes(busca) &&
+                (
+                    filtro === "todos" ||
+                    filtro === "online" && online(e) ||
+                    filtro === "offline" && !online(e) ||
+                    filtro === "tablet" && e.tipo === "tablet" ||
+                    filtro === "netbook" && e.tipo === "netbook"
+                );
+
+            p.elemento.style.display =
+                visivel ? "" : "none";
+
+            if (!visivel) {
+                p.popup.remove();
+
+                if (seguindo === id)
+                    seguindo = null;
+
+                return;
+            }
+
+            total++;
+
+            const botao = document.createElement("button");
+            botao.className = "tracking-device";
+
+            botao.style.setProperty(
+                "--cor",cor(e)
+            );
+
+            botao.textContent = e.nome;
+
+            const info = document.createElement("small");
+
+            info.textContent =
+                e.patrimonio + " | " +
+                (online(e) ? "Online" : "Offline");
+
+            botao.appendChild(info);
+
+            botao.onclick = () => {
+                acompanhar(id);
+            };
+
+            lista.appendChild(botao);
+        });
+
+        el("tracking-count").textContent =
+            total + " de " + pontos.size +
+            " aparelhos localizados";
+
+        separarPontos();
+    }
+
     function centralizar() {
         if (!mapa || !pontos.size) return;
 
-        const limites = new maplibregl.LngLatBounds();
+        seguindo = null;
 
-        pontos.forEach(p => limites.extend(p.destino));
+        const limites =
+            new maplibregl.LngLatBounds();
 
-        mapa.fitBounds(limites, {
-            padding:65,
-            maxZoom:17,
-            duration:900
+        let total = 0;
+
+        pontos.forEach(p => {
+            if (p.elemento.style.display !== "none") {
+                limites.extend(p.destino);
+                total++;
+            }
         });
+
+        if (total) {
+            mapa.fitBounds(limites,{
+                padding:70,
+                maxZoom:17,
+                duration:900
+            });
+        }
     }
 
     async function atualizar() {
@@ -347,37 +560,38 @@
 
         const atual = geracao;
         const token = {};
+
         consulta = token;
 
         try {
             const lista = [...equipamentos];
-
             const ids = new Set(lista.map(e => e.id));
 
             for (const id of pontos.keys()) {
                 if (!ids.has(id)) remover(id);
             }
 
-            const resultados = await Promise.allSettled(
-                lista.map(async e => {
-                    const {data,error} = await db
-                        .from("localizacoes")
-                        .select("latitude,longitude,precisao,registrado_em")
-                        .eq("equipamento_id",e.id)
-                        .order("registrado_em",{ascending:false})
-                        .limit(1)
-                        .maybeSingle();
+            const resultados =
+                await Promise.allSettled(
+                    lista.map(async e => {
+                        const {data,error} = await db
+                            .from("localizacoes")
+                            .select("latitude,longitude,precisao,registrado_em")
+                            .eq("equipamento_id",e.id)
+                            .order("registrado_em",{
+                                ascending:false
+                            })
+                            .limit(1)
+                            .maybeSingle();
 
-                    if (error) throw error;
+                        if (error) throw error;
 
-                    return {e,local:data};
-                })
-            );
+                        return {e,local:data};
+                    })
+                );
 
             if (!mapa || atual !== geracao) return;
 
-            let online = 0;
-            let offline = 0;
             let falhas = 0;
 
             resultados.forEach(r => {
@@ -404,23 +618,24 @@
                 if (
                     !Number.isFinite(lat) ||
                     !Number.isFinite(lng) ||
-                    Math.abs(lat) > 90 ||
-                    Math.abs(lng) > 180
+                    Math.abs(lat)>90 ||
+                    Math.abs(lng)>180
                 ) return;
 
                 atualizarPonto(e,local);
-
-                if (statusEquipamento(e) === "online")
-                    online++;
-                else
-                    offline++;
             });
 
+            renderizarLista();
+
+            const ativos = [...pontos.values()]
+                .filter(p => online(p.equipamento))
+                .length;
+
             mensagem(
-                "GPS AO VIVO | Online: " + online +
-                " | Offline: " + offline +
-                " | No mapa: " + pontos.size +
-                (falhas ? " | Falhas: " + falhas : "") +
+                "Localizados: " + pontos.size +
+                " | Online: " + ativos +
+                " | Offline: " + (pontos.size-ativos) +
+                (falhas ? " | Falhas: "+falhas : "") +
                 (seguindo ? " | Acompanhando" : "")
             );
 
@@ -431,7 +646,7 @@
 
         } catch (erro) {
             if (atual === geracao)
-                mensagem("Erro: " + erro.message);
+                mensagem("Erro: "+erro.message);
 
         } finally {
             if (consulta === token)
@@ -442,7 +657,7 @@
     function edificios() {
         const estilo = mapa.getStyle();
 
-        if (!estilo || !estilo.layers) return;
+        if (!estilo?.layers) return;
 
         if (estilo.layers.some(
             l => l.type === "fill-extrusion"
@@ -456,7 +671,7 @@
 
         try {
             mapa.addLayer({
-                id:"live-buildings",
+                id:"tracking-buildings",
                 type:"fill-extrusion",
                 source:camada.source,
                 "source-layer":"building",
@@ -499,7 +714,7 @@
     }
 
     iniciarMapa = async function() {
-        const container = document.getElementById("map");
+        const container = el("map");
 
         if (!container) return;
 
@@ -508,29 +723,70 @@
 
         if (mapa) return atualizar();
 
-        container.style.height = "540px";
+        container.style.height = "auto";
 
         container.innerHTML = `
-            <div class="live-map">
-                <div id="live-canvas"></div>
+        <div class="tracking-layout">
 
-                <div class="live-tools">
-                    <button id="live-2d">2D</button>
-                    <button id="live-3d">3D</button>
-                    <button id="live-center">Centralizar</button>
-                    <button id="live-stop">Parar de seguir</button>
-                    <button id="live-classic">Clássico</button>
+            <aside class="tracking-sidebar">
+
+                <h3>Equipamentos localizados</h3>
+
+                <input id="tracking-search"
+                       placeholder="Pesquisar aparelho">
+
+                <select id="tracking-filter">
+                    <option value="todos">Todos</option>
+                    <option value="online">Online</option>
+                    <option value="offline">Offline</option>
+                    <option value="tablet">Tablets</option>
+                    <option value="netbook">Netbooks</option>
+                </select>
+
+                <p id="tracking-count">
+                    Carregando...
+                </p>
+
+                <div id="tracking-list"></div>
+
+            </aside>
+
+            <div class="tracking-map">
+
+                <div id="tracking-canvas"></div>
+
+                <div class="tracking-tools">
+
+                    <button id="tracking-2d">2D</button>
+
+                    <button id="tracking-3d">3D</button>
+
+                    <button id="tracking-center">
+                        Centralizar
+                    </button>
+
+                    <button id="tracking-stop">
+                        Parar de seguir
+                    </button>
+
+                    <button id="tracking-classic">
+                        Clássico
+                    </button>
+
                 </div>
 
-                <div id="live-status">
+                <div id="tracking-status">
                     Carregando GPS...
                 </div>
+
             </div>
+
+        </div>
         `;
 
         try {
             mapa = new maplibregl.Map({
-                container:"live-canvas",
+                container:"tracking-canvas",
                 style:"https://tiles.openfreemap.org/styles/liberty",
                 center:[-46.6333,-23.5505],
                 zoom:13,
@@ -538,9 +794,11 @@
                 bearing:-15,
                 maxPitch:75
             });
+
         } catch (erro) {
             destruirLive();
             container.replaceChildren();
+            container.style.height = "480px";
             classico = true;
             return iniciarOriginal();
         }
@@ -564,53 +822,14 @@
             atualizar();
         });
 
+        mapa.on("moveend",separarPontos);
+
         mapa.on("error",() => {
             if (atual === geracao)
                 mensagem("Falha no mapa. Tente o modo Clássico.");
         });
 
-        document.getElementById("live-2d").onclick = () =>
-            mapa.easeTo({pitch:0,bearing:0});
+        el("tracking-search").oninput =
+            renderizarLista;
 
-        document.getElementById("live-3d").onclick = () =>
-            mapa.easeTo({pitch:55,bearing:-15});
-
-        document.getElementById("live-center").onclick = () => {
-            seguindo = null;
-            centralizar();
-        };
-
-        document.getElementById("live-stop").onclick = () => {
-            seguindo = null;
-        };
-
-        document.getElementById("live-classic").onclick = () => {
-            classico = true;
-            destruirLive();
-            container.replaceChildren();
-            iniciarOriginal();
-        };
-    };
-
-    destruirMapa = function() {
-        destruirLive();
-        destruirOriginal();
-    };
-
-    recarregarMapa = async function() {
-        if (mapa && !classico)
-            return atualizar();
-
-        return recarregarOriginal();
-    };
-
-    setInterval(() => {
-        if (painelAtivo && mapa && !document.hidden)
-            atualizar();
-    },5000);
-
-    console.log("SYSTEM LIVE V1.6 ATIVO");
-
-})();
-
-// FIM DO CODIGO V1.6
+            
