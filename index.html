@@ -8,35 +8,30 @@
     <meta name="viewport"
           content="width=device-width, initial-scale=1.0">
 
-    <title>System Monitoramento</title>
+    <title>System Monitoramento V1.7</title>
 
-    <link rel="stylesheet" href="style.css">
-
-    <!-- MAPA CLASSICO -->
+    <link rel="stylesheet" href="style.css?v=1.7">
 
     <link rel="stylesheet"
           href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
-    <!-- MAPA PREMIUM 3D -->
-
     <link rel="stylesheet"
-          href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-
-    <!-- BIBLIOTECAS -->
+          href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
-    <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+    <script
+        src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"
+        onerror="this.onerror=null;this.src='https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js'">
+    </script>
 
     <script src="https://unpkg.com/lucide@latest"></script>
 
 </head>
 
 <body>
-
-    <!-- LOGIN -->
 
     <section id="login-screen" class="login-screen">
 
@@ -79,9 +74,7 @@
                 >
 
                 <button type="submit" id="login-button">
-
                     Entrar no sistema
-
                 </button>
 
                 <p id="login-message" role="status"></p>
@@ -89,16 +82,12 @@
             </form>
 
             <footer>
-
                 System Monitoramento — Acesso restrito
-
             </footer>
 
         </div>
 
     </section>
-
-    <!-- PAINEL ADMINISTRATIVO -->
 
     <div id="dashboard" hidden>
 
@@ -114,40 +103,26 @@
 
             </div>
 
-            <!-- MENU -->
-
             <nav class="navigation">
 
                 <button data-page="inicio" class="active">
-
                     <i data-lucide="layout-dashboard"></i>
-
                     Visão geral
-
                 </button>
 
                 <button data-page="equipamentos">
-
                     <i data-lucide="monitor"></i>
-
                     Equipamentos
-
                 </button>
 
                 <button data-page="netbooks">
-
                     <i data-lucide="laptop"></i>
-
                     Netbooks
-
                 </button>
 
                 <button data-page="tablets">
-
                     <i data-lucide="tablet"></i>
-
                     Todos os tablets
-
                 </button>
 
                 <button data-page="tablets-novos"
@@ -171,66 +146,43 @@
                 </button>
 
                 <button data-page="rastreamento">
-
                     <i data-lucide="map-pin"></i>
-
                     Rastreamento 3D
-
                 </button>
 
                 <button data-page="rede">
-
                     <i data-lucide="wifi"></i>
-
                     Monitoramento de rede
-
                 </button>
 
                 <button data-page="alertas">
-
                     <i data-lucide="bell"></i>
-
                     Central de alertas
-
                 </button>
 
                 <button data-page="historico">
-
                     <i data-lucide="history"></i>
-
                     Histórico de localização
-
                 </button>
 
                 <button data-page="relatorios">
-
                     <i data-lucide="file-text"></i>
-
                     Relatórios
-
                 </button>
 
                 <button data-page="configuracoes">
-
                     <i data-lucide="settings"></i>
-
                     Configurações
-
                 </button>
 
             </nav>
 
             <button id="logout-button">
-
                 <i data-lucide="log-out"></i>
-
                 Sair do sistema
-
             </button>
 
         </aside>
-
-        <!-- CONTEUDO -->
 
         <main class="main-content">
 
@@ -244,17 +196,13 @@
                 </button>
 
                 <h2 id="page-title">
-
                     Visão geral
-
                 </h2>
 
                 <div class="system-status">
 
                     <span id="connection-status">
-
                         Aguardando conexão
-
                     </span>
 
                 </div>
@@ -264,9 +212,7 @@
                     <i data-lucide="circle-user"></i>
 
                     <span id="admin-name">
-
                         Administrador
-
                     </span>
 
                 </div>
@@ -284,8 +230,6 @@
                     </p>
 
                 </div>
-
-                <!-- ESTATISTICAS -->
 
                 <div class="stats-grid">
 
@@ -375,20 +319,16 @@
 
                 </div>
 
-                <!-- MAPA PREMIUM 3D -->
-
                 <div class="panel">
 
                     <div class="panel-header">
 
-                        <h2>Mapa de rastreamento 3D</h2>
+                        <h2>Mapa de rastreamento individual</h2>
 
                         <i data-lucide="globe"
                            style="color:#38bdf8"></i>
 
                     </div>
-
-                    <!-- LEGENDA -->
 
                     <div style="
                         display:flex;
@@ -399,38 +339,39 @@
                     ">
 
                         <span style="color:#22c55e">
-
                             ● Tablets novos online
-
                         </span>
 
                         <span style="color:#eab308">
-
                             ● Tablets antigos online
-
                         </span>
 
                         <span style="color:#38bdf8">
-
                             ● Netbooks online
-
                         </span>
 
                         <span style="color:#ef4444">
-
                             ● Offline
-
                         </span>
 
                     </div>
 
+                    <p id="map-diagnostic"
+                       style="
+                       padding:10px;
+                       font-size:12px;
+                       color:#38bdf8;
+                       ">
+
+                        Verificando biblioteca do mapa...
+
+                    </p>
+
                     <div id="map"
-                         style="height:480px">
+                         style="height:480px;width:100%">
                     </div>
 
                 </div>
-
-                <!-- EQUIPAMENTOS -->
 
                 <div class="panel">
 
@@ -439,9 +380,7 @@
                         <h2>Equipamentos monitorados</h2>
 
                         <button id="add-device" type="button">
-
                             + Cadastrar equipamento
-
                         </button>
 
                     </div>
@@ -455,15 +394,10 @@
                                 <tr>
 
                                     <th>Equipamento</th>
-
                                     <th>Patrimônio</th>
-
                                     <th>Tipo</th>
-
                                     <th>Status</th>
-
                                     <th>Bateria</th>
-
                                     <th>Última conexão</th>
 
                                 </tr>
@@ -475,9 +409,7 @@
                                 <tr>
 
                                     <td colspan="6">
-
                                         Aguardando conexão
-
                                     </td>
 
                                 </tr>
@@ -492,12 +424,10 @@
 
             </section>
 
-            <!-- RODAPE -->
-
             <footer class="main-footer">
 
                 SYSTEM MONITORAMENTO |
-                Versão 1.5 — Premium 3D
+                Versão 1.7 — Individual Tracking
 
             </footer>
 
@@ -507,29 +437,58 @@
 
     <!-- MODULOS DO SISTEMA -->
 
-    <script src="supabase.js"></script>
+    <script src="supabase.js?v=1.7"></script>
 
-    <script src="mapa.js"></script>
+    <script src="mapa.js?v=1.7"></script>
 
-    <script src="app.js"></script>
+    <script src="app.js?v=1.7"></script>
 
-    <script src="equipamentos.js"></script>
+    <script src="equipamentos.js?v=1.7"></script>
 
-    <script src="tablets.js"></script>
+    <script src="tablets.js?v=1.7"></script>
 
-    <script src="historico.js"></script>
+    <script src="historico.js?v=1.7"></script>
 
-    <script src="mapa3d.js"></script>
+    <script
+        src="mapa3d.js?v=1.7.1"
+        onerror="window.falhaMapa3D=true">
+    </script>
 
     <script>
 
+        const diagnostico =
+            document.getElementById("map-diagnostic");
+
+        if (!window.maplibregl) {
+
+            diagnostico.textContent =
+                "MapLibre indisponível — modo clássico";
+
+            diagnostico.style.color = "#ef4444";
+
+        } else if (window.falhaMapa3D) {
+
+            diagnostico.textContent =
+                "Falha ao carregar mapa3d.js";
+
+            diagnostico.style.color = "#ef4444";
+
+        } else {
+
+            diagnostico.textContent =
+                "Biblioteca 3D carregada — V1.7";
+
+            diagnostico.style.color = "#22c55e";
+
+        }
+
         if (window.lucide) {
-
             lucide.createIcons();
-
         }
 
     </script>
 
 </body>
 </html>
+
+<!-- FIM SYSTEM MONITORAMENTO V1.7 -->
