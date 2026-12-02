@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080f1e">
+<title>SYSTEM TRACKER V1.9</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+* {
+box-sizing: border-box;
+}
+
+body {
+margin: 0;
+background: #080f1e;
+color: #f1f5f9;
+font-family: Arial, sans-serif;
+padding: 20px;
+}
+
+.container {
+max-width: 460px;
+margin: 25px auto;
+}
+
+header {
+text-align: center;
+margin-bottom: 25px;
+}
+
+.logo {
+font-size: 45px;
+}
+
+h1 {
+font-size: 25px;
+margin-bottom: 8px;
+}
+
+.subtitle {
+color: #94a3b8;
+font-size: 13px;
+}
+
+.panel {
+background: #111b2d;
+border: 1px solid #243247;
+border-radius: 18px;
+padding: 20px;
+margin-bottom: 15px;
+}
+
+input {
+width: 100%;
+padding: 15px;
+background: #080f1e;
+color: white;
+border: 1px solid #334155;
+border-radius: 10px;
+font-size: 15px;
+margin: 12px 0;
+}
+
+button {
+width: 100%;
+padding: 15px;
+border: 0;
+border-radius: 10px;
+font-weight: bold;
+margin-top: 10px;
+cursor: pointer;
+}
+
+button:disabled {
+opacity: .45;
+cursor: default;
+}
+
+.primary {
+background: #0ea5e9;
+color: white;
+}
+
+.danger {
+background: #dc2626;
+color: white;
+}
+
+.secondary {
+background: #334155;
+color: white;
+}
+
+.status {
+padding: 15px;
+border-radius: 10px;
+background: #1e293b;
+color: #fbbf24;
+text-align: center;
+font-weight: bold;
+margin-bottom: 15px;
+overflow-wrap: anywhere;
+}
+
+.grid {
+display: grid;
+grid-template-columns: 1fr 1fr;
+gap: 10px;
+}
+
+.info {
+background: #080f1e;
+padding: 15px;
+border-radius: 10px;
+}
+
+.info small {
+display: block;
+color: #94a3b8;
+margin-bottom: 8px;
+}
+
+.info strong {
+font-size: 15px;
+overflow-wrap: anywhere;
+}
+
+.notice {
+font-size: 13px;
+line-height: 1.6;
+color: #94a3b8;
+}
+
+footer {
+text-align: center;
+font-size: 11px;
+color: #64748b;
+margin-top: 25px;
+}
+
+[hidden] {
+display: none !important;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<header>
+<div class="logo">📍</div>
+<h1>SYSTEM TRACKER</h1>
+<div class="subtitle">
+MONITORAMENTO DE EQUIPAMENTOS • V1.9
+</div>
+</header>
+
+<div class="status" id="status">
+RASTREAMENTO INATIVO
+</div>
+
+<section class="panel" id="ativacao">
+<strong>Vincular equipamento</strong>
+
+<input
+id="codigo"
+placeholder="Código de ativação"
+autocomplete="off"
+spellcheck="false"
+maxlength="48"
+>
+
+<button class="primary" id="vincular">
+VINCULAR EQUIPAMENTO
+</button>
+</section>
+
+<section class="panel">
+<p class="notice">
+Ao iniciar, a localização e o nível de bateria
+deste equipamento autorizado serão enviados
+ao painel administrativo. Você poderá
+interromper o rastreamento a qualquer momento.
+</p>
+
+<button class="primary" id="iniciar" disabled>
+ATIVAR RASTREAMENTO
+</button>
+
+<button class="danger" id="parar" disabled>
+INTERROMPER RASTREAMENTO
+</button>
+
+<button class="secondary" id="desvincular">
+REMOVER VÍNCULO LOCAL
+</button>
+</section>
+
+<section class="panel">
+<div class="grid">
+
+<div class="info">
+<small>Latitude</small>
+<strong id="latitude">—</strong>
+</div>
+
+<div class="info">
+<small>Longitude</small>
+<strong id="longitude">—</strong>
+</div>
+
+<div class="info">
+<small>Precisão</small>
+<strong id="precisao">—</strong>
+</div>
+
+<div class="info">
+<small>Bateria</small>
+<strong id="bateria">—</strong>
+</div>
+
+<div class="info">
+<small>Último envio</small>
+<strong id="ultimo">—</strong>
+</div>
+
+<div class="info">
+<small>Envios realizados</small>
+<strong id="total">0</strong>
+</div>
+
+</div>
+</section>
+
+<footer>
+SYSTEM MONITORAMENTO • V1.9
+</footer>
+
+</div>
+
+<script>
+const db = window.supabase.createClient(
+"https://oipkimbvajmibgkwavrq.supabase.co",
+"sb_publishable_MPdfj7mOPn5oo-SQA8TMtQ_ZC5vHxxH",
+{
+auth: {
+persistSession: false,
+autoRefreshToken: false,
+detectSessionInUrl: false
+}
+}
+);
+
+const $ = id => document.getElementById(id);
+
+const CHAVE = "system_tracker_token_v19";
+
+let token = localStorage.getItem(CHAVE);
+let ativo = false;
+let gps = null;
+let enviando = false;
+let ultimoEnvio = 0;
+let total = 0;
+let geracao = 0;
+
+function status(texto, cor = "#fbbf24") {
+$("status").textContent = texto;
+$("status").style.color = cor;
+}
+
+function atualizarInterface() {
+$("ativacao").hidden = Boolean(token);
+$("iniciar").disabled = !token || ativo;
+$("parar").disabled = !ativo;
+}
+
+async function vincular() {
+const codigo = $("codigo").value.trim().toLowerCase();
+
+if (!/^[a-f0-9]{48}$/.test(codigo)) {
+status("Código de ativação inválido", "#ef4444");
+return;
+}
+
+$("vincular").disabled = true;
+
+status("Validando autorização...");
+
+try {
+const { data, error } = await db.rpc(
+"ativar_dispositivo",
+{ p_codigo: codigo }
+);
+
+if (error) throw error;
+
+if (typeof data !== "string" ||
+!/^[a-f0-9]{64}$/.test(data)) {
+throw new Error("Resposta de ativação inválida");
+}
+
+localStorage.setItem(CHAVE, data);
+token = data;
+
+$("codigo").value = "";
+
+status(
+"EQUIPAMENTO VINCULADO",
+"#22c55e"
+);
+
+atualizarInterface();
+
+} catch (erro) {
+status(
+"Falha na ativação: " + erro.message,
+"#ef4444"
+);
+} finally {
+$("vincular").disabled = false;
+}
+}
+
+function iniciar() {
+if (!token || ativo) return;
+
+if (!navigator.geolocation) {
+status("Localização indisponível", "#ef4444");
+return;
+}
+
+ativo = true;
+geracao++;
+ultimoEnvio = 0;
+
+atualizarInterface();
+
+status("AGUARDANDO PERMISSÃO DE GPS");
+
+gps = navigator.geolocation.watchPosition(
+receberLocalizacao,
+erroGPS,
+{
+enableHighAccuracy: true,
+maximumAge: 0,
+timeout: 20000
+}
+);
+}
+
+async function receberLocalizacao(posicao) {
+if (!ativo || !token || enviando) return;
+
+if (!navigator.onLine) {
+status("SEM INTERNET", "#ef4444");
+return;
+}
+
+if (Date.now() - ultimoEnvio < 5000) return;
+
+if (Date.now() - posicao.timestamp > 30000) return;
+
+const sessao = geracao;
+
+enviando = true;
+ultimoEnvio = Date.now();
+
+try {
+const c = posicao.coords;
+
+let bateria = null;
+
+if (navigator.getBattery) {
+try {
+const b = await navigator.getBattery();
+bateria = Math.round(b.level * 100);
+} catch (erro) {
+bateria = null;
+}
+}
+
+if (!ativo || sessao !== geracao) return;
+
+$("latitude").textContent = c.latitude.toFixed(6);
+$("longitude").textContent = c.longitude.toFixed(6);
+$("precisao").textContent = Math.round(c.accuracy) + " m";
+
+$("bateria").textContent =
+bateria === null ? "—" : bateria + "%";
+
+const { data, error } = await db.rpc(
+"enviar_monitoramento_token",
+{
+p_token: token,
+p_latitude: c.latitude,
+p_longitude: c.longitude,
+p_precisao: c.accuracy,
+p_bateria: bateria
+}
+);
+
+if (!ativo || sessao !== geracao) return;
+
+if (error) throw error;
+
+if (data !== true) {
+throw new Error("Envio não confirmado");
+}
+
+total++;
+
+$("total").textContent = total;
+$("ultimo").textContent =
+new Date().toLocaleTimeString("pt-BR");
+
+status(
+"ONLINE — GPS ATIVO",
+"#22c55e"
+);
+
+} catch (erro) {
+
+if (!ativo || sessao !== geracao) return;
+
+if (/autorização|token/i.test(erro.message)) {
+parar();
+status(
+"Autorização recusada. Consulte o administrador.",
+"#ef4444"
+);
+} else {
+status(
+"Falha no envio: " + erro.message,
+"#ef4444"
+);
+}
+
+} finally {
+enviando = false;
+}
+}
+
+function erroGPS(erro) {
+if (!ativo) return;
+
+if (erro.code === 1) {
+parar();
+status(
+"PERMISSÃO DE LOCALIZAÇÃO NEGADA",
+"#ef4444"
+);
+return;
+}
+
+status("AGUARDANDO SINAL GPS");
+}
+
+function parar() {
+ativo = false;
+geracao++;
+
+if (gps !== null) {
+navigator.geolocation.clearWatch(gps);
+gps = null;
+}
+
+atualizarInterface();
+
+status("RASTREAMENTO INATIVO");
+}
+
+function desvincular() {
+if (!confirm("Remover o vínculo deste navegador?")) {
+return;
+}
+
+parar();
+
+localStorage.removeItem(CHAVE);
+token = null;
+
+atualizarInterface();
+
+status("EQUIPAMENTO NÃO VINCULADO");
+}
+
+$("vincular").addEventListener("click", vincular);
+$("iniciar").addEventListener("click", iniciar);
+$("parar").addEventListener("click", parar);
+$("desvincular").addEventListener("click", desvincular);
+
+window.addEventListener("offline", () => {
+if (ativo) status("SEM INTERNET", "#ef4444");
+});
+
+window.addEventListener("online", () => {
+if (ativo) status("AGUARDANDO GPS");
+});
+
+window.addEventListener("pagehide", parar);
+
+document.addEventListener("visibilitychange", () => {
+if (document.hidden && ativo) parar();
+});
+
+atualizarInterface();
+
+if (token) {
+status("EQUIPAMENTO VINCULADO", "#22c55e");
+}
+</script>
+
+</body>
+</html>
