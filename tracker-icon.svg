@@ -1,0 +1,35 @@
+
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 512 512">
+
+  <rect width="512" height="512"
+        rx="100" fill="#080f1e"/>
+
+  <circle cx="256" cy="240" r="160"
+          fill="none" stroke="#164e63"
+          stroke-width="3"/>
+
+  <circle cx="256" cy="240" r="120"
+          fill="none" stroke="#164e63"
+          stroke-width="3"/>
+
+  <path d="M256 90 A110 110 0 0 1 366 200
+           C366 275 256 375 256 375
+           C256 375 146 275 146 200
+           A110 110 0 0 1 256 90Z"
+        fill="#38bdf8"/>
+
+  <circle cx="256" cy="200" r="44"
+          fill="#080f1e"/>
+
+  <circle cx="256" cy="200" r="19"
+          fill="#22c55e"/>
+
+  <text x="256" y="438"
+        text-anchor="middle"
+        font-family="Arial"
+        font-size="38"
+        font-weight="bold"
+        fill="#f8fafc">TRACKER</text>
+
+</svg>
