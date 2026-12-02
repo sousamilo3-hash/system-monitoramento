@@ -1,714 +1,165 @@
+// ALTERAÇÃO DE SENHA ADMINISTRATIVA
 
-const $ = (id) => document.getElementById(id);
-
-let equipamentos = [];
-let paginaAtual = "inicio";
-let conteudoInicial = "";
-
-let canalRealtime = null;
-let intervaloMonitoramento = null;
-let temporizadorAtualizacao = null;
-let atualizando = false;
-let atualizacaoPendente = false;
-let mapaPendente = false;
-let painelAtivo = false;
-
-// SYSTEM MONITORAMENTO V1.8
-
-document.addEventListener("DOMContentLoaded", iniciar);
-
-async function iniciar() {
-    conteudoInicial = $("page-content").innerHTML;
-
-    $("login-form").addEventListener("submit", entrar);
-    $("logout-button").addEventListener("click", sair);
-
-    $("menu-button").addEventListener("click", () => {
-        $("sidebar").classList.toggle("open");
-    });
-
-    document.querySelectorAll(".navigation button")
-        .forEach(botao => {
-            botao.addEventListener("click", () => {
-                navegar(botao.dataset.page);
-            });
-        });
-
-    atualizarIcones();
-
-    window.addEventListener("online", () => {
-        if (painelAtivo) {
-            iniciarRealtime();
-            agendarAtualizacao(true);
-        }
-    });
-
-    window.addEventListener("offline", () => {
-        definirConexao("Sem internet", false);
-    });
-
-    document.addEventListener("visibilitychange", () => {
-        if (!document.hidden && painelAtivo) {
-            agendarAtualizacao(true);
-        }
-    });
-
-    const { data } = await db.auth.getSession();
-
-    if (data.session) {
-        await abrirPainel(data.session.user);
-    }
-}
-
-function atualizarIcones() {
-    if (window.lucide) {
-        lucide.createIcons();
-    }
-}
-
-function definirConexao(texto, conectado) {
-    if ($("connection-status")) {
-        $("connection-status").textContent = texto;
-    }
-
-    document.querySelector(".system-status")
-        ?.classList.toggle("connected", conectado);
-}
-
-// AUTENTICACAO CLOUDFLARE TURNSTILE
-
-async function entrar(evento) {
+async function alterarSenhaAdmin(evento) {
     evento.preventDefault();
 
-    const email = $("email").value.trim();
-    const password = $("password").value;
+    const senha = document.getElementById(
+        "nova-senha"
+    ).value;
 
-    const captchaToken = document.querySelector(
-        '[name="cf-turnstile-response"]'
-    )?.value;
+    const confirmar = document.getElementById(
+        "confirmar-senha"
+    ).value;
 
-    if (!navigator.onLine) {
-        $("login-message").textContent =
-            "Sem conexão com a internet.";
+    const mensagem = document.getElementById(
+        "senha-mensagem"
+    );
+
+    const botao = document.getElementById(
+        "salvar-senha"
+    );
+
+    if (senha.length < 12) {
+        mensagem.style.color = "#ef4444";
+        mensagem.textContent =
+            "Use pelo menos 12 caracteres.";
         return;
     }
 
-    if (!captchaToken) {
-        $("login-message").textContent =
-            "Conclua a verificação de segurança.";
+    if (senha !== confirmar) {
+        mensagem.style.color = "#ef4444";
+        mensagem.textContent =
+            "As senhas não coincidem.";
         return;
     }
 
-    $("login-button").disabled = true;
+    botao.disabled = true;
 
-    $("login-message").textContent =
-        "Verificando acesso...";
+    mensagem.style.color = "#38bdf8";
+    mensagem.textContent = "Atualizando senha...";
 
     try {
-        const { data, error } =
-            await db.auth.signInWithPassword({
-                email,
-                password,
-                options: {
-                    captchaToken
-                }
-            });
+
+        const { data: autorizado, error: erroAdmin } =
+            await db.rpc("eh_admin");
+
+        if (erroAdmin || autorizado !== true) {
+            throw new Error("Acesso não autorizado.");
+        }
+
+        const { error } = await db.auth.updateUser({
+            password: senha
+        });
 
         if (error) throw error;
 
-        await abrirPainel(data.user);
+        mensagem.style.color = "#22c55e";
+
+        mensagem.textContent =
+            "Senha alterada com sucesso!";
+
+        evento.target.reset();
 
     } catch (erro) {
 
-        $("login-message").textContent =
-            "Falha no acesso: " + erro.message;
+        mensagem.style.color = "#ef4444";
+
+        mensagem.textContent =
+            "Erro: " + erro.message;
 
     } finally {
 
-        $("login-button").disabled = false;
+        botao.disabled = false;
 
-        if (window.turnstile) {
-            try {
-                window.turnstile.reset();
-            } catch (erro) {
-                console.warn("Turnstile:", erro);
-            }
-        }
     }
 }
 
-// ACESSO ADMINISTRATIVO
+function abrirConfiguracoesSeguranca() {
 
-async function abrirPainel(usuario) {
-    const { data, error } = await db.rpc("eh_admin");
+    document.getElementById("page-content").innerHTML = `
+        <section class="panel">
 
-    if (error || data !== true) {
-        await db.auth.signOut({ scope: "local" });
+            <div class="panel-header">
+                <h2>Segurança da conta</h2>
+                <i data-lucide="shield-check"
+                   style="color:#38bdf8"></i>
+            </div>
 
-        $("login-message").textContent =
-            "Acesso administrativo não autorizado.";
+            <p style="color:#94a3b8">
+                Alteração de senha administrativa.
+            </p>
 
-        return;
-    }
+            <form id="form-alterar-senha"
+                  style="
+                    display:flex;
+                    flex-direction:column;
+                    gap:16px;
+                    max-width:450px;
+                    padding:20px 0;
+                  ">
 
-    painelAtivo = true;
+                <label>Nova senha</label>
 
-    $("login-screen").hidden = true;
-    $("dashboard").hidden = false;
-    $("admin-name").textContent = usuario.email;
+                <input
+                    id="nova-senha"
+                    type="password"
+                    placeholder="Digite a nova senha"
+                    autocomplete="new-password"
+                    minlength="12"
+                    required
+                >
 
-    $("password").value = "";
-    $("login-message").textContent = "";
+                <label>Confirmar nova senha</label>
 
-    await navegar("inicio");
+                <input
+                    id="confirmar-senha"
+                    type="password"
+                    placeholder="Confirme a senha"
+                    autocomplete="new-password"
+                    minlength="12"
+                    required
+                >
 
-    iniciarRealtime();
-    iniciarMonitoramento();
-}
+                <button
+                    id="salvar-senha"
+                    type="submit">
 
-async function sair() {
-    painelAtivo = false;
+                    Salvar nova senha
 
-    clearInterval(intervaloMonitoramento);
-    clearTimeout(temporizadorAtualizacao);
+                </button>
 
-    if (canalRealtime) {
-        await db.removeChannel(canalRealtime);
-        canalRealtime = null;
-    }
+                <p id="senha-mensagem"
+                   role="status"></p>
 
-    const { error } = await db.auth.signOut();
+            </form>
 
-    if (error) {
-        alert(error.message);
-        window.location.reload();
-        return;
-    }
+        </section>
+    `;
 
-    window.location.reload();
-}
-
-// MONITORAMENTO EM TEMPO REAL
-
-function iniciarRealtime() {
-    if (!painelAtivo || canalRealtime) return;
-
-    canalRealtime = db.channel("system-monitoramento");
-
-    const tabelas = [
-        "equipamentos",
-        "localizacoes",
-        "conexoes",
-        "alertas"
-    ];
-
-    tabelas.forEach(tabela => {
-        canalRealtime.on(
-            "postgres_changes",
-            {
-                event: "*",
-                schema: "public",
-                table: tabela
-            },
-            payload => {
-                console.log(
-                    "Realtime:",
-                    tabela,
-                    payload.eventType
-                );
-
-                agendarAtualizacao(
-                    tabela === "localizacoes" ||
-                    tabela === "equipamentos"
-                );
-            }
-        );
-    });
-
-    canalRealtime.subscribe(status => {
-        console.log("Status Realtime:", status);
-
-        if (!painelAtivo) return;
-
-        if (status === "SUBSCRIBED") {
-            definirConexao("Tempo real ativo", true);
-            agendarAtualizacao(true);
-        }
-
-        if (
-            status === "CHANNEL_ERROR" ||
-            status === "TIMED_OUT" ||
-            status === "CLOSED"
-        ) {
-            definirConexao("Reconectando...", false);
-        }
-    });
-}
-
-function iniciarMonitoramento() {
-    clearInterval(intervaloMonitoramento);
-
-    intervaloMonitoramento = setInterval(() => {
-        if (painelAtivo && navigator.onLine) {
-            agendarAtualizacao(true);
-        }
-    }, 30000);
-}
-
-function agendarAtualizacao(atualizarMapa = false) {
-    if (!painelAtivo) return;
-
-    mapaPendente = mapaPendente || atualizarMapa;
-
-    clearTimeout(temporizadorAtualizacao);
-
-    temporizadorAtualizacao = setTimeout(() => {
-        atualizarPainel();
-    }, 500);
-}
-
-async function atualizarPainel() {
-    if (!painelAtivo) return;
-
-    if (atualizando) {
-        atualizacaoPendente = true;
-        return;
-    }
-
-    atualizando = true;
-
-    const atualizarMapa = mapaPendente;
-    mapaPendente = false;
-
-    try {
-        const sucesso = await carregarEquipamentos();
-
-        if (!sucesso || !painelAtivo) return;
-
-        if (paginaAtual === "inicio") {
-            await atualizarEstatisticas();
-            renderizarEquipamentos();
-        }
-
-        if (
-            ["equipamentos", "tablets", "netbooks"]
-                .includes(paginaAtual)
-        ) {
-            const tipo = paginaAtual === "tablets"
-                ? "tablet"
-                : paginaAtual === "netbooks"
-                    ? "netbook"
-                    : null;
-
-            renderizarEquipamentos(tipo);
-        }
-
-        if (
-            atualizarMapa &&
-            ["inicio", "rastreamento"].includes(paginaAtual)
-        ) {
-            await recarregarMapa();
-        }
-
-        atualizarIcones();
-
-    } catch (erro) {
-        console.error("Erro no monitoramento:", erro);
-    } finally {
-        atualizando = false;
-
-        if (atualizacaoPendente) {
-            atualizacaoPendente = false;
-            agendarAtualizacao();
-        }
-    }
-}
-
-async function recarregarMapa() {
-    if (!$("map")) return;
-
-    if (typeof destruirMapa === "function") {
-        destruirMapa();
-    }
-
-    if (typeof iniciarMapa === "function") {
-        await iniciarMapa();
-    }
-}
-
-// EQUIPAMENTOS
-
-async function carregarEquipamentos() {
-    const { data, error } = await db
-        .from("equipamentos")
-        .select("*")
-        .order("criado_em", { ascending: false });
-
-    if (error) {
-        definirConexao("Erro de conexão", false);
-        console.error(error.message);
-        return false;
-    }
-
-    equipamentos = data || [];
-
-    const realtimeAtivo =
-        canalRealtime?.state === "joined";
-
-    definirConexao(
-        realtimeAtivo
-            ? "Tempo real ativo"
-            : "Conectado",
-        true
+    document.getElementById(
+        "form-alterar-senha"
+    ).addEventListener(
+        "submit",
+        alterarSenhaAdmin
     );
-
-    return true;
-}
-
-function definirTotal(id, valor) {
-    if ($(id)) {
-        $(id).textContent = valor;
-    }
-}
-
-// OFFLINE APOS 90 SEGUNDOS
-
-function statusEquipamento(equipamento) {
-    if (equipamento.status !== "online") {
-        return "offline";
-    }
-
-    if (!equipamento.ultima_conexao) {
-        return "offline";
-    }
-
-    const ultima = new Date(
-        equipamento.ultima_conexao
-    ).getTime();
-
-    if (!Number.isFinite(ultima)) {
-        return "offline";
-    }
-
-    const diferenca = Date.now() - ultima;
-
-    return diferenca > 90000
-        ? "offline"
-        : "online";
-}
-
-// ESTATISTICAS
-
-async function atualizarEstatisticas() {
-    definirTotal(
-        "total-equipamentos",
-        equipamentos.length
-    );
-
-    definirTotal(
-        "total-online",
-        equipamentos.filter(
-            e => statusEquipamento(e) === "online"
-        ).length
-    );
-
-    definirTotal(
-        "total-offline",
-        equipamentos.filter(
-            e => statusEquipamento(e) === "offline"
-        ).length
-    );
-
-    definirTotal(
-        "total-netbooks",
-        equipamentos.filter(
-            e => e.tipo === "netbook"
-        ).length
-    );
-
-    definirTotal(
-        "total-tablets",
-        equipamentos.filter(
-            e => e.tipo === "tablet"
-        ).length
-    );
-
-    definirTotal(
-        "total-tablets-novos",
-        equipamentos.filter(
-            e => e.tipo === "tablet" &&
-            e.categoria_tablet === "novo"
-        ).length
-    );
-
-    definirTotal(
-        "total-tablets-antigos",
-        equipamentos.filter(
-            e => e.tipo === "tablet" &&
-            e.categoria_tablet === "antigo"
-        ).length
-    );
-
-    const { count, error } = await db
-        .from("alertas")
-        .select("*", {
-            count: "exact",
-            head: true
-        })
-        .eq("resolvido", false);
-
-    definirTotal(
-        "total-alertas",
-        error ? "—" : count || 0
-    );
-}
-
-function renderizarEquipamentos(tipo = null) {
-    const lista = $("device-list");
-
-    if (!lista) return;
-
-    lista.replaceChildren();
-
-    const dados = tipo
-        ? equipamentos.filter(e => e.tipo === tipo)
-        : equipamentos;
-
-    if (!dados.length) {
-        const linha = lista.insertRow();
-        const celula = linha.insertCell();
-
-        celula.colSpan = 6;
-        celula.textContent =
-            "Nenhum equipamento cadastrado.";
-
-        return;
-    }
-
-    dados.forEach(equipamento => {
-        const linha = lista.insertRow();
-
-        linha.insertCell().textContent =
-            equipamento.nome || "—";
-
-        linha.insertCell().textContent =
-            equipamento.patrimonio || "—";
-
-        linha.insertCell().textContent =
-            equipamento.tipo || "—";
-
-        const status = linha.insertCell();
-        const indicador = document.createElement("span");
-
-        const estado = statusEquipamento(equipamento);
-
-        indicador.className =
-            estado === "online"
-                ? "status-online"
-                : "status-offline";
-
-        indicador.textContent = estado;
-
-        status.appendChild(indicador);
-
-        linha.insertCell().textContent =
-            equipamento.bateria != null
-                ? equipamento.bateria + "%"
-                : "—";
-
-        linha.insertCell().textContent =
-            equipamento.ultima_conexao
-                ? new Date(
-                    equipamento.ultima_conexao
-                ).toLocaleString("pt-BR")
-                : "Sem conexão";
-    });
-}
-
-// CADASTRO DE EQUIPAMENTOS
-
-async function cadastrarEquipamento() {
-    const nome = prompt("Nome do equipamento:");
-
-    if (!nome?.trim()) return;
-
-    const patrimonio = prompt("Número do patrimônio:");
-
-    if (!patrimonio?.trim()) return;
-
-    const resposta = prompt(
-        "Digite 1 para Tablet ou 2 para Netbook:"
-    );
-
-    if (!["1", "2"].includes(resposta)) {
-        alert("Tipo de equipamento inválido.");
-        return;
-    }
-
-    const tipo = resposta === "1"
-        ? "tablet"
-        : "netbook";
-
-    const fabricante = prompt("Fabricante:") || "";
-    const modelo = prompt("Modelo:") || "";
-    const numero_serie =
-        prompt("Número de série:") || "";
-
-    const { error } = await db
-        .from("equipamentos")
-        .insert({
-            nome: nome.trim(),
-            patrimonio: patrimonio.trim(),
-            tipo,
-            fabricante,
-            modelo,
-            numero_serie,
-            status: "offline"
-        });
-
-    if (error) {
-        alert("Erro no cadastro: " + error.message);
-        return;
-    }
-
-    alert("Equipamento cadastrado com sucesso!");
-
-    agendarAtualizacao(true);
-}
-
-// NAVEGACAO DO PAINEL
-
-async function navegar(pagina) {
-    paginaAtual = pagina;
-
-    const titulos = {
-        inicio: "Visão geral",
-        equipamentos: "Equipamentos",
-        netbooks: "Netbooks",
-        tablets: "Tablets",
-        "tablets-novos": "Tablets novos",
-        "tablets-antigos": "Tablets antigos",
-        rastreamento: "Rastreamento",
-        rede: "Monitoramento de rede",
-        alertas: "Central de alertas",
-        historico: "Histórico",
-        relatorios: "Relatórios",
-        configuracoes: "Configurações"
-    };
-
-    $("page-title").textContent =
-        titulos[pagina] || "Painel";
-
-    document.querySelectorAll(".navigation button")
-        .forEach(botao => {
-            botao.classList.toggle(
-                "active",
-                botao.dataset.page === pagina
-            );
-        });
-
-    $("sidebar").classList.remove("open");
-
-    if (typeof destruirMapa === "function") {
-        destruirMapa();
-    }
-
-    if (pagina === "inicio") {
-        $("page-content").innerHTML = conteudoInicial;
-
-        $("add-device")?.addEventListener(
-            "click",
-            cadastrarEquipamento
-        );
-
-        if (await carregarEquipamentos()) {
-            if (paginaAtual !== pagina) return;
-
-            await atualizarEstatisticas();
-            renderizarEquipamentos();
-        }
-
-        if (
-            paginaAtual === pagina &&
-            typeof iniciarMapa === "function"
-        ) {
-            await iniciarMapa();
-        }
-
-    } else if (
-        ["equipamentos", "tablets", "netbooks"]
-            .includes(pagina)
-    ) {
-        $("page-content").innerHTML = `
-            <section class="panel">
-                <div class="panel-header">
-                    <h2>${titulos[pagina]}</h2>
-                    <button id="add-device">
-                        + Cadastrar equipamento
-                    </button>
-                </div>
-
-                <div class="table-container">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Equipamento</th>
-                                <th>Patrimônio</th>
-                                <th>Tipo</th>
-                                <th>Status</th>
-                                <th>Bateria</th>
-                                <th>Última conexão</th>
-                            </tr>
-                        </thead>
-                        <tbody id="device-list"></tbody>
-                    </table>
-                </div>
-            </section>
-        `;
-
-        $("add-device")?.addEventListener(
-            "click",
-            cadastrarEquipamento
-        );
-
-        if (await carregarEquipamentos()) {
-            if (paginaAtual !== pagina) return;
-
-            const tipo = pagina === "tablets"
-                ? "tablet"
-                : pagina === "netbooks"
-                    ? "netbook"
-                    : null;
-
-            renderizarEquipamentos(tipo);
-        }
-
-    } else if (pagina === "rastreamento") {
-        $("page-content").innerHTML = `
-            <section class="panel">
-                <div class="panel-header">
-                    <h2>Localização dos equipamentos</h2>
-                </div>
-                <div id="map"></div>
-            </section>
-        `;
-
-        if (typeof iniciarMapa === "function") {
-            await iniciarMapa();
-        }
-
-    } else {
-        $("page-content").innerHTML = `
-            <section class="panel">
-                <h2>${titulos[pagina] || "Painel"}</h2>
-                <p>Módulo em desenvolvimento.</p>
-            </section>
-        `;
-    }
 
     atualizarIcones();
 }
 
-// FIM SYSTEM MONITORAMENTO V1.8
+// INTEGRAÇÃO COM O MENU CONFIGURAÇÕES
 
-console.log("SYSTEM MONITORAMENTO V1.8 carregado.");
+const navegarOriginalSeguranca = navegar;
+
+navegar = async function (pagina) {
+
+    await navegarOriginalSeguranca(pagina);
+
+    if (
+        pagina === "configuracoes" &&
+        paginaAtual === pagina &&
+        painelAtivo
+    ) {
+        abrirConfiguracoesSeguranca();
+    }
+
+};
