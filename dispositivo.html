@@ -5,12 +5,18 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<title>System Live Tracking</title>
+<title>SYSTEM TRACKER V1.7</title>
+
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/tracker-icon.svg">
+<meta name="theme-color" content="#111b2d">
+<meta name="mobile-web-app-capable" content="yes">
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase.js"></script>
 
 <style>
+
 * {
     box-sizing: border-box;
 }
@@ -141,6 +147,7 @@ footer {
     color: #64748b;
     font-size: 12px;
 }
+
 </style>
 </head>
 
@@ -220,14 +227,16 @@ footer {
 </div>
 
 <p class="notice">
+
     Ao ativar, você autoriza o envio da localização
     deste equipamento ao sistema administrativo.
     Utilize somente em equipamentos autorizados.
     Mantenha esta página aberta durante o monitoramento.
+
 </p>
 
 <footer>
-    SYSTEM MONITORAMENTO V1.6
+    SYSTEM MONITORAMENTO V1.7 PWA
 </footer>
 
 </div>
@@ -262,17 +271,29 @@ let geracao = 0;
 const INTERVALO = 5000;
 
 function status(texto, classe = "") {
+
     $("status").textContent = texto;
-    $("status").className = "status " + classe;
+
+    $("status").className =
+        "status " + classe;
 }
 
 async function bateriaAtual() {
+
     try {
+
         if (navigator.getBattery) {
-            const bateria = await navigator.getBattery();
-            return Math.round(bateria.level * 100);
+
+            const bateria =
+                await navigator.getBattery();
+
+            return Math.round(
+                bateria.level * 100
+            );
         }
+
     } catch (erro) {
+
         console.warn(erro);
     }
 
@@ -295,7 +316,9 @@ async function enviarLocalizacao() {
     if (
         Date.now() - ultimaPosicao.timestamp > 30000
     ) {
+
         status("AGUARDANDO GPS ATUALIZADO");
+
         return;
     }
 
@@ -306,6 +329,7 @@ async function enviarLocalizacao() {
     try {
 
         const coords = ultimaPosicao.coords;
+
         const bateria = await bateriaAtual();
 
         if (!ativo || atual !== geracao) return;
@@ -333,7 +357,10 @@ async function enviarLocalizacao() {
         if (error) throw error;
 
         if (data !== true) {
-            throw new Error("Envio não confirmado");
+
+            throw new Error(
+                "Envio não confirmado"
+            );
         }
 
         quantidade++;
@@ -351,6 +378,7 @@ async function enviarLocalizacao() {
     } catch (erro) {
 
         if (ativo && atual === geracao) {
+
             status(
                 "ERRO: " + erro.message,
                 "error"
@@ -358,6 +386,7 @@ async function enviarLocalizacao() {
         }
 
     } finally {
+
         enviando = false;
     }
 }
@@ -406,7 +435,8 @@ function erroGPS(erro) {
     }
 
     status(
-        "AGUARDANDO SINAL GPS: " + erro.message,
+        "AGUARDANDO SINAL GPS: " +
+        erro.message,
         "error"
     );
 }
@@ -416,21 +446,26 @@ async function ativar() {
     if (ativo || enviando) return;
 
     const email = $("email").value.trim();
+
     const password = $("password").value;
 
     if (!email || !password) {
+
         status(
             "INFORME E-MAIL E SENHA",
             "error"
         );
+
         return;
     }
 
     if (!navigator.geolocation) {
+
         status(
             "GPS NÃO SUPORTADO",
             "error"
         );
+
         return;
     }
 
@@ -493,18 +528,25 @@ async function parar() {
     geracao++;
 
     ativo = false;
+
     ultimaPosicao = null;
 
     $("start").disabled = true;
     $("stop").disabled = true;
 
     if (gpsWatch !== null) {
-        navigator.geolocation.clearWatch(gpsWatch);
+
+        navigator.geolocation.clearWatch(
+            gpsWatch
+        );
+
         gpsWatch = null;
     }
 
     if (timer !== null) {
+
         clearInterval(timer);
+
         timer = null;
     }
 
@@ -533,7 +575,9 @@ $("stop").addEventListener(
 );
 
 window.addEventListener("offline", () => {
+
     if (ativo) {
+
         status(
             "SEM INTERNET — AGUARDANDO CONEXÃO",
             "error"
@@ -542,19 +586,55 @@ window.addEventListener("offline", () => {
 });
 
 window.addEventListener("online", () => {
+
     if (ativo) {
+
         status("RECONECTANDO...");
+
         enviarLocalizacao();
     }
 });
 
 window.addEventListener("pagehide", () => {
+
     parar();
 });
+
+</script>
+
+<!-- REGISTRO DO SERVICE WORKER PWA -->
+
+<script>
+
+if ("serviceWorker" in navigator) {
+
+    window.addEventListener("load", function () {
+
+        navigator.serviceWorker
+            .register("/sw.js")
+            .then(function () {
+
+                console.log(
+                    "SYSTEM TRACKER PWA ATIVO"
+                );
+
+            })
+            .catch(function (erro) {
+
+                console.error(
+                    "Erro PWA:",
+                    erro
+                );
+
+            });
+
+    });
+
+}
 
 </script>
 
 </body>
 </html>
 
-<!-- FIM SYSTEM LIVE TRACKING V1.6 -->
+<!-- FIM SYSTEM LIVE TRACKING V1.7 PWA -->
