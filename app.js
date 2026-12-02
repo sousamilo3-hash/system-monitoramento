@@ -13,6 +13,8 @@ let atualizacaoPendente = false;
 let mapaPendente = false;
 let painelAtivo = false;
 
+// SYSTEM MONITORAMENTO V1.8
+
 document.addEventListener("DOMContentLoaded", iniciar);
 
 async function iniciar() {
@@ -73,20 +75,43 @@ function definirConexao(texto, conectado) {
         ?.classList.toggle("connected", conectado);
 }
 
+// AUTENTICACAO CLOUDFLARE TURNSTILE
+
 async function entrar(evento) {
     evento.preventDefault();
 
     const email = $("email").value.trim();
     const password = $("password").value;
 
+    const captchaToken = document.querySelector(
+        '[name="cf-turnstile-response"]'
+    )?.value;
+
+    if (!navigator.onLine) {
+        $("login-message").textContent =
+            "Sem conexão com a internet.";
+        return;
+    }
+
+    if (!captchaToken) {
+        $("login-message").textContent =
+            "Conclua a verificação de segurança.";
+        return;
+    }
+
     $("login-button").disabled = true;
-    $("login-message").textContent = "Conectando...";
+
+    $("login-message").textContent =
+        "Verificando acesso...";
 
     try {
         const { data, error } =
             await db.auth.signInWithPassword({
                 email,
-                password
+                password,
+                options: {
+                    captchaToken
+                }
             });
 
         if (error) throw error;
@@ -94,18 +119,31 @@ async function entrar(evento) {
         await abrirPainel(data.user);
 
     } catch (erro) {
+
         $("login-message").textContent =
             "Falha no acesso: " + erro.message;
+
     } finally {
+
         $("login-button").disabled = false;
+
+        if (window.turnstile) {
+            try {
+                window.turnstile.reset();
+            } catch (erro) {
+                console.warn("Turnstile:", erro);
+            }
+        }
     }
 }
+
+// ACESSO ADMINISTRATIVO
 
 async function abrirPainel(usuario) {
     const { data, error } = await db.rpc("eh_admin");
 
     if (error || data !== true) {
-        await db.auth.signOut();
+        await db.auth.signOut({ scope: "local" });
 
         $("login-message").textContent =
             "Acesso administrativo não autorizado.";
@@ -120,6 +158,7 @@ async function abrirPainel(usuario) {
     $("admin-name").textContent = usuario.email;
 
     $("password").value = "";
+    $("login-message").textContent = "";
 
     await navegar("inicio");
 
@@ -172,7 +211,11 @@ function iniciarRealtime() {
                 table: tabela
             },
             payload => {
-                console.log("Realtime:", tabela, payload.eventType);
+                console.log(
+                    "Realtime:",
+                    tabela,
+                    payload.eventType
+                );
 
                 agendarAtualizacao(
                     tabela === "localizacoes" ||
@@ -328,7 +371,7 @@ function definirTotal(id, valor) {
     }
 }
 
-// Considera offline após 90 segundos sem comunicação.
+// OFFLINE APOS 90 SEGUNDOS
 
 function statusEquipamento(equipamento) {
     if (equipamento.status !== "online") {
@@ -353,6 +396,8 @@ function statusEquipamento(equipamento) {
         ? "offline"
         : "online";
 }
+
+// ESTATISTICAS
 
 async function atualizarEstatisticas() {
     definirTotal(
@@ -385,6 +430,22 @@ async function atualizarEstatisticas() {
         "total-tablets",
         equipamentos.filter(
             e => e.tipo === "tablet"
+        ).length
+    );
+
+    definirTotal(
+        "total-tablets-novos",
+        equipamentos.filter(
+            e => e.tipo === "tablet" &&
+            e.categoria_tablet === "novo"
+        ).length
+    );
+
+    definirTotal(
+        "total-tablets-antigos",
+        equipamentos.filter(
+            e => e.tipo === "tablet" &&
+            e.categoria_tablet === "antigo"
         ).length
     );
 
@@ -464,7 +525,7 @@ function renderizarEquipamentos(tipo = null) {
     });
 }
 
-// CADASTRO
+// CADASTRO DE EQUIPAMENTOS
 
 async function cadastrarEquipamento() {
     const nome = prompt("Nome do equipamento:");
@@ -515,7 +576,7 @@ async function cadastrarEquipamento() {
     agendarAtualizacao(true);
 }
 
-// NAVEGAÇÃO
+// NAVEGACAO DO PAINEL
 
 async function navegar(pagina) {
     paginaAtual = pagina;
@@ -525,6 +586,8 @@ async function navegar(pagina) {
         equipamentos: "Equipamentos",
         netbooks: "Netbooks",
         tablets: "Tablets",
+        "tablets-novos": "Tablets novos",
+        "tablets-antigos": "Tablets antigos",
         rastreamento: "Rastreamento",
         rede: "Monitoramento de rede",
         alertas: "Central de alertas",
@@ -645,3 +708,7 @@ async function navegar(pagina) {
 
     atualizarIcones();
 }
+
+// FIM SYSTEM MONITORAMENTO V1.8
+
+console.log("SYSTEM MONITORAMENTO V1.8 carregado.");
