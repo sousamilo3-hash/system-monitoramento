@@ -1,4 +1,3 @@
-
 const $ = (id) => document.getElementById(id);
 
 let equipamentos = [];
@@ -13,7 +12,7 @@ let atualizacaoPendente = false;
 let mapaPendente = false;
 let painelAtivo = false;
 
-// SYSTEM MONITORAMENTO V1.8
+// SYSTEM MONITORAMENTO V1.9
 
 document.addEventListener("DOMContentLoaded", iniciar);
 
@@ -576,9 +575,12 @@ async function cadastrarEquipamento() {
     agendarAtualizacao(true);
 }
 
-// NAVEGACAO DO PAINEL
+// NAVEGACAO DO PAINEL V1.9
 
 async function navegar(pagina) {
+
+    if (!painelAtivo) return;
+
     paginaAtual = pagina;
 
     const titulos = {
@@ -593,6 +595,7 @@ async function navegar(pagina) {
         alertas: "Central de alertas",
         historico: "Histórico",
         relatorios: "Relatórios",
+        ativacoes: "Ativação de equipamentos",
         configuracoes: "Configurações"
     };
 
@@ -697,6 +700,42 @@ async function navegar(pagina) {
             await iniciarMapa();
         }
 
+    // NOVO MODULO DE ATIVACOES V1.9
+
+    } else if (pagina === "ativacoes") {
+
+        $("page-content").innerHTML = `
+            <section class="panel">
+                <h2>Ativação de equipamentos</h2>
+                <p>Carregando autorizações...</p>
+            </section>
+        `;
+
+        if (typeof abrirAtivacoes === "function") {
+
+            try {
+                await abrirAtivacoes();
+
+            } catch (erro) {
+
+                console.error("Erro nas ativações:", erro);
+
+                if (paginaAtual === pagina) {
+                    $("page-content").textContent =
+                        "Erro ao carregar ativações.";
+                }
+            }
+
+        } else {
+
+            $("page-content").innerHTML = `
+                <section class="panel">
+                    <h2>Ativação de equipamentos</h2>
+                    <p>Módulo ativacoes.js indisponível.</p>
+                </section>
+            `;
+        }
+
     } else {
         $("page-content").innerHTML = `
             <section class="panel">
@@ -709,6 +748,6 @@ async function navegar(pagina) {
     atualizarIcones();
 }
 
-// FIM SYSTEM MONITORAMENTO V1.8
+// FIM SYSTEM MONITORAMENTO V1.9
 
-console.log("SYSTEM MONITORAMENTO V1.8 carregado.");
+console.log("SYSTEM MONITORAMENTO V1.9 carregado.");
