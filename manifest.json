@@ -1,0 +1,17 @@
+{
+  "id": "/dispositivo.html",
+  "name": "SYSTEM TRACKER",
+  "short_name": "Tracker",
+  "description": "Sistema de monitoramento de equipamentos autorizados",
+  "version": "1.7",
+  "start_url": "/dispositivo.html",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#080f1e",
+  "theme_color": "#111b2d",
+  "lang": "pt-BR",
+  "categories": ["utilities", "productivity"],
+  "prefer_related_applications": false
+}
