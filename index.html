@@ -8,7 +8,7 @@
     <meta name="viewport"
           content="width=device-width, initial-scale=1.0">
 
-    <title>System Monitoramento V1.7.2</title>
+    <title>System Monitoramento V1.8</title>
 
     <link rel="stylesheet" href="style.css?v=1.7">
 
@@ -28,6 +28,14 @@
     </script>
 
     <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- CLOUDFLARE TURNSTILE -->
+
+    <script
+        src="https://challenges.cloudflare.com/turnstile/v0/api.js"
+        async
+        defer>
+    </script>
 
 </head>
 
@@ -72,6 +80,20 @@
                     autocomplete="current-password"
                     required
                 >
+
+                <!-- VERIFICACAO DE SEGURANCA -->
+
+                <div style="margin:16px 0;width:100%">
+
+                    <div
+                        id="turnstile-widget"
+                        class="cf-turnstile"
+                        data-sitekey="0x4AAAAAAGcCw5YPIiYXc7ER"
+                        data-theme="auto"
+                        data-size="flexible">
+                    </div>
+
+                </div>
 
                 <button type="submit" id="login-button">
                     Entrar no sistema
@@ -428,7 +450,7 @@
             <footer class="main-footer">
 
                 SYSTEM MONITORAMENTO |
-                Versão 1.7.2 — Individual Tracking
+                Versão 1.8 — Integração Turnstile
 
             </footer>
 
@@ -505,4 +527,4 @@
 </body>
 </html>
 
-<!-- FIM SYSTEM MONITORAMENTO V1.7.2 -->
+<!-- FIM SYSTEM MONITORAMENTO V1.8 -->
